@@ -1,5 +1,33 @@
 import { expect, test } from '@playwright/test';
 
+// Simulate a page opened before an asset deployment. Both the client page state
+// and its naturally generated request header must carry the old version. Merely
+// rewriting an outbound header leaves page.version current and tests an ordinary
+// location redirect rather than the client's version-change branch.
+async function seedStalePageVersion(page, version) {
+  let seeded = false;
+  await page.route('**/inertia', async (route) => {
+    if (seeded || !route.request().isNavigationRequest()) {
+      await route.continue();
+      return;
+    }
+    seeded = true;
+    const response = await route.fetch();
+    const html = await response.text();
+    const pattern = /(<script data-page="app" type="application\/json">)([\s\S]*?)(<\/script>)/;
+    expect(html).toMatch(pattern);
+    const body = html.replace(pattern, (_, open, json, close) => {
+      const initialPage = JSON.parse(json);
+      expect(initialPage.version).not.toBe(version);
+      initialPage.version = version;
+      const escaped = JSON.stringify(initialPage)
+        .replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
+      return `${open}${escaped}${close}`;
+    });
+    await route.fulfill({ response, body });
+  });
+}
+
 test('initial HTML hydrates; links, history and refresh preserve page routing', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -52,17 +80,18 @@ test('JSON form uses server errors, keeps input, and follows successful 303 redi
 });
 
 test('a stale asset version causes a real document reload', async ({ page }) => {
+  const staleVersion = 'stale-client-version';
+  await seedStalePageVersion(page, staleVersion);
   await page.goto('/inertia');
-  await expect(page.getByText('Deferred props', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('server-time')).toBeVisible();
   await page.evaluate(() => { window.__inertiaBrowserMarker = 'before-version-change'; });
-  await page.route('**/inertia/about', async (route) => {
-    const headers = route.request().headers();
-    if (headers['x-inertia'] === 'true') headers['x-inertia-version'] = 'stale-client-version';
-    await route.continue({ headers });
-  });
-  const conflictPromise = page.waitForResponse((response) => response.status() === 409);
+  const conflictPromise = page.waitForResponse((response) =>
+    response.status() === 409 && new URL(response.url()).pathname === '/inertia/about');
   await page.getByRole('link', { name: 'About', exact: true }).click();
   const conflict = await conflictPromise;
+  expect(conflict.request().headers()['x-inertia-version']).toBe(staleVersion);
+  expect(conflict.headers()['x-inertia-version']).toBeTruthy();
+  expect(conflict.headers()['x-inertia-version']).not.toBe(staleVersion);
   expect(conflict.headers()['x-inertia-location']).toBe('/inertia/about');
   expect(conflict.headers()['x-inertia']).toBeUndefined();
   await expect(page.getByRole('heading', { name: 'Inertia integration' })).toBeVisible();
@@ -70,8 +99,10 @@ test('a stale asset version causes a real document reload', async ({ page }) => 
 });
 
 test('an async reload reports a version change without interrupting the document', async ({ page }) => {
+  const staleVersion = 'stale-async-client';
+  await seedStalePageVersion(page, staleVersion);
   await page.goto('/inertia');
-  await expect(page.getByText('Deferred props', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('server-time')).toBeVisible();
   await page.evaluate(() => {
     window.__inertiaBrowserMarker = 'async-document';
     window.__inertiaVersionChanged = false;
@@ -80,14 +111,13 @@ test('an async reload reports a version change without interrupting the document
     });
   });
   const before = await page.getByTestId('server-time').textContent();
-  await page.route('**/inertia', async (route) => {
-    const headers = route.request().headers();
-    if (headers['x-inertia-partial-data'] === 'serverTime') headers['x-inertia-version'] = 'stale-async-client';
-    await route.continue({ headers });
-  });
-  const responsePromise = page.waitForResponse((response) => response.status() === 409);
+  const responsePromise = page.waitForResponse((response) =>
+    response.status() === 409 && response.request().headers()['x-inertia-partial-data'] === 'serverTime');
   await page.getByRole('button', { name: 'Refresh server time' }).click();
-  expect((await responsePromise).headers()['x-inertia-version']).toBeTruthy();
+  const response = await responsePromise;
+  expect(response.request().headers()['x-inertia-version']).toBe(staleVersion);
+  expect(response.headers()['x-inertia-version']).toBeTruthy();
+  expect(response.headers()['x-inertia-version']).not.toBe(staleVersion);
   await expect.poll(() => page.evaluate(() => window.__inertiaVersionChanged)).toBe(true);
   expect(await page.evaluate(() => window.__inertiaBrowserMarker)).toBe('async-document');
   await expect(page.getByTestId('server-time')).toHaveText(before);

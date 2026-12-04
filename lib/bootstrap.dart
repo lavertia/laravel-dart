@@ -18,8 +18,15 @@ Future<Application> createConfiguredApp() async {
   final local = demoAuthEnabled(config);
   final inertia = await loadInertiaDemo(env, local: local);
   final database = loadDatabase(env);
+  final trusted = env.string('TRUSTED_PROXIES', fallback: '').trim();
+  final proxy = trusted.isEmpty
+      ? null
+      : TrustedProxies(
+          trusted.split(',').map((address) => address.trim()).toList(),
+        );
   return createApp(
     config: config,
+    middleware: [if (proxy != null) proxy.middleware],
     database: database,
     queueStore: loadQueue(env, database),
     storage: loadStorage(env, local: local),

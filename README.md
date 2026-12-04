@@ -71,7 +71,7 @@ The probe writes and deletes a unique short-lived key and closes resources on sh
     dart build cli --target=bin/artisan.dart --output=build/artisan
     ./build/artisan/bundle/bin/artisan serve
 
-Keep the entire native bundle including lib assets. See [identity](https://github.com/lavertia/laravel-dart-framework/blob/291a36d95c4fecb562a2448ea42190340d3779bc/docs/identity.md), [cache](https://github.com/lavertia/laravel-dart-framework/blob/291a36d95c4fecb562a2448ea42190340d3779bc/docs/cache.md), [ORM](https://github.com/lavertia/laravel-dart-framework/blob/291a36d95c4fecb562a2448ea42190340d3779bc/docs/orm.md), [roadmap](https://github.com/lavertia/laravel-dart-framework/blob/291a36d95c4fecb562a2448ea42190340d3779bc/docs/roadmap.md). Generated migrations require explicit registration. No full IAM, MFA or independent security audit yet.
+Keep the entire native bundle including lib assets. See [identity](https://github.com/lavertia/laravel-dart-framework/blob/8da2ace0627b9039afd3e55ec2138cd6d645c785/docs/identity.md), [cache](https://github.com/lavertia/laravel-dart-framework/blob/8da2ace0627b9039afd3e55ec2138cd6d645c785/docs/cache.md), [ORM](https://github.com/lavertia/laravel-dart-framework/blob/8da2ace0627b9039afd3e55ec2138cd6d645c785/docs/orm.md), [roadmap](https://github.com/lavertia/laravel-dart-framework/blob/8da2ace0627b9039afd3e55ec2138cd6d645c785/docs/roadmap.md). Generated migrations require explicit registration. No full IAM, MFA or independent security audit yet.
 
 ## Jobs, workflows and private storage
 
@@ -90,7 +90,7 @@ The demo is local/testing loopback only. It runs a two-step workflow and writes 
 
 Run queue:work under a supervisor for continuous polling. Jobs are at-least-once; lease tokens fence stale writes, but handler side effects must be idempotent. No hard cancellation of Dart Futures. For a local scheduler example set QUEUE_DEMO_SCHEDULE=true and invoke schedule:run once per minute using an external cron/systemd timer. The demo is off by default. No missed-slot catch-up. Do not enable demo workflows in production; register your own handlers and schedules.
 
-See [queues and workflows](https://github.com/lavertia/laravel-dart-framework/blob/291a36d95c4fecb562a2448ea42190340d3779bc/docs/queue.md) and [storage](https://github.com/lavertia/laravel-dart-framework/blob/291a36d95c4fecb562a2448ea42190340d3779bc/docs/storage.md). Private S3-compatible storage and SMTP are now optional; streaming files remain planned.
+See [queues and workflows](https://github.com/lavertia/laravel-dart-framework/blob/8da2ace0627b9039afd3e55ec2138cd6d645c785/docs/queue.md) and [storage](https://github.com/lavertia/laravel-dart-framework/blob/8da2ace0627b9039afd3e55ec2138cd6d645c785/docs/storage.md). Private S3-compatible storage and SMTP are now optional; streaming files remain planned.
 
 ## Global Laravel CLI
 
@@ -145,3 +145,5 @@ docker compose up --build -d
 ```
 
 The application Compose example binds only host loopback 8080, runs UID 10001 with a read-only filesystem and persistent private storage, and leaves the database disabled until configured. `compose.database.yaml` preserves the optional local PostgreSQL development service. Run migrations once before application workers. Docker health is liveness; `/ready` on the private metrics listener reflects the worker group. Do not publish the metrics port. See `deploy/` for Caddy and systemd templates. The React demo is intentionally local/testing only; production Inertia pages must register their own guarded routes.
+
+For a trusted native-host proxy, set `TRUSTED_PROXIES=127.0.0.1,::1`. Use only actual controlled proxy IPs; leave empty for direct traffic. Container networks need their actual peer address, never a wildcard. The middleware ignores spoofed forwarded addresses from untrusted peers.

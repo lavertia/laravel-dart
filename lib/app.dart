@@ -29,6 +29,7 @@ Application createApp({
   String? identityMailUrl,
   HttpRuntime? runtime,
   InertiaDemo? inertiaDemo,
+  List<Middleware> middleware = const [],
 }) {
   final resolved = config ?? AppConfig();
   final delivery =
@@ -72,6 +73,7 @@ Application createApp({
         container.instance<DatabaseChannel>(notifications);
     },
     middleware: [
+      ...middleware,
       (request, next) async =>
           (await next(request)).withHeader('cache-control', 'no-store'),
     ],

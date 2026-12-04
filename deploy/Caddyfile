@@ -1,3 +1,5 @@
+# Native host example: set TRUSTED_PROXIES=127.0.0.1,::1 in the app.
+# For containers, trust only the actual proxy peer address on a private network.
 # Set APP_DOMAIN to a domain you control and point its DNS to this host.
 {$APP_DOMAIN} {
     request_body {

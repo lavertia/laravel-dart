@@ -1,5 +1,6 @@
 name: Phase 6 macOS and container
 on:
+  workflow_dispatch:
   push:
   pull_request:
 permissions:
