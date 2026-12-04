@@ -5,7 +5,7 @@
 - Phase 2A: pin verified PostgreSQL-enabled framework.
 - Add opt-in database config, development Compose service, explicit migrations and migration CLI.
 - Add demonstration products HTTP CRUD, typed model and integration tests.
-- Raise Dart minimum to 3.9. Starter CI verification pending.
+- Raise Dart minimum to 3.9. [CI passed](https://github.com/lavertia/laravel-dart/actions/runs/47289992933): PostgreSQL integration, CRUD, duplicate SKU, Artisan migrations, native database-backed HTTP and signal shutdown.
 
 ## 0.2.0-dev.1
 
