@@ -2,7 +2,7 @@
 
 Independent, unofficial Laravel-inspired Dart backend starter. Experimental pre-alpha, not production ready. Framework pinned to a verified Git commit.
 
-Version 0.9.0-dev.1; Dart >=3.10.
+Version 0.11.0-dev.1; Dart >=3.10.
 
 ## Quick start
 
@@ -66,4 +66,23 @@ The probe writes and deletes a unique short-lived key and closes resources on sh
     dart build cli --target=bin/artisan.dart --output=build/artisan
     ./build/artisan/bundle/bin/artisan serve
 
-Keep the entire native bundle including lib assets. See [identity](https://github.com/lavertia/laravel-dart-framework/blob/84ec1110eb21faac65fafd505a8e4feea7d9f4a9/docs/identity.md), [cache](https://github.com/lavertia/laravel-dart-framework/blob/84ec1110eb21faac65fafd505a8e4feea7d9f4a9/docs/cache.md), [ORM](https://github.com/lavertia/laravel-dart-framework/blob/84ec1110eb21faac65fafd505a8e4feea7d9f4a9/docs/orm.md), [roadmap](https://github.com/lavertia/laravel-dart-framework/blob/84ec1110eb21faac65fafd505a8e4feea7d9f4a9/docs/roadmap.md). Generated migrations require explicit registration. No full IAM, MFA, email transport, queues or security audit yet.
+Keep the entire native bundle including lib assets. See [identity](https://github.com/lavertia/laravel-dart-framework/blob/aaa1e687fb93ba9618b377f061906b16218c5901/docs/identity.md), [cache](https://github.com/lavertia/laravel-dart-framework/blob/aaa1e687fb93ba9618b377f061906b16218c5901/docs/cache.md), [ORM](https://github.com/lavertia/laravel-dart-framework/blob/aaa1e687fb93ba9618b377f061906b16218c5901/docs/orm.md), [roadmap](https://github.com/lavertia/laravel-dart-framework/blob/aaa1e687fb93ba9618b377f061906b16218c5901/docs/roadmap.md). Generated migrations require explicit registration. No full IAM, MFA, email transport or security audit yet.
+
+## Jobs, workflows and private storage
+
+QUEUE_CONNECTION=auto uses SQL when a database is configured. QUEUE_CONNECTION=database explicitly selects SQL; redis selects a dedicated Redis connection with QUEUE_REDIS_HOST/PORT/TLS/USERNAME/PASSWORD/SSL_CA/NAMESPACE. Use an independent persistent, non-evicting Redis instance for durable jobs; do not assume a cache server is durable. QUEUE_NAME isolates job groups. Migrate adds queue_jobs without modifying the existing migration history.
+
+    dart run bin/artisan.dart queue:demo report-1
+    dart run bin/artisan.dart queue:work --once
+    dart run bin/artisan.dart queue:status report-1
+    dart run bin/artisan.dart queue:failed
+    dart run bin/artisan.dart queue:retry FAILED_JOB_ID
+    dart run bin/artisan.dart queue:prune
+
+The demo is local/testing loopback only. It runs a two-step workflow and writes a deterministic JSON report to the private disk. Job ID is deduplicated while terminal records are retained. Configure STORAGE_PRIVATE_PATH and STORAGE_MAX_BYTES, ensure restrictive filesystem ownership/umask, keep outside web document root. No public upload/download endpoints.
+
+    dart run bin/artisan.dart storage:probe
+
+Run queue:work under a supervisor for continuous polling. Jobs are at-least-once; lease tokens fence stale writes, but handler side effects must be idempotent. No hard cancellation of Dart Futures. For a local scheduler example set QUEUE_DEMO_SCHEDULE=true and invoke schedule:run once per minute using an external cron/systemd timer. The demo is off by default. No missed-slot catch-up. Do not enable demo workflows in production; register your own handlers and schedules.
+
+See [queues and workflows](https://github.com/lavertia/laravel-dart-framework/blob/aaa1e687fb93ba9618b377f061906b16218c5901/docs/queue.md) and [storage](https://github.com/lavertia/laravel-dart-framework/blob/aaa1e687fb93ba9618b377f061906b16218c5901/docs/storage.md). Cloud disks, streaming files, real mail transport and other Phase 5 modules remain planned.

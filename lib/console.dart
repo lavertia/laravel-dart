@@ -1,4 +1,7 @@
 import 'dart:io';
+import 'dart:convert';
+import 'package:laravel_dart_framework/queue.dart';
+import 'package:laravel_dart_framework/storage.dart';
 import 'package:laravel_dart_framework/cache.dart';
 import 'package:laravel_dart_framework/database.dart';
 import 'package:laravel_dart_framework/auth.dart';
@@ -6,6 +9,7 @@ import 'package:laravel_dart_framework/generators.dart';
 import 'package:laravel_dart_framework/laravel.dart';
 
 import 'app/providers/app_service_provider.dart';
+import 'app/jobs/demo_report.dart';
 import 'database/migrations.dart';
 import 'routes/auth.dart';
 
@@ -13,9 +17,22 @@ Console createConsole(Application app, {
   void Function(String)? write,
   void Function(String)? error,
   String? Function()? readPassword,
+  bool enableDemoSchedule = false,
 }) =>
     Console(app, write: write, error: error, commands: [
       ...GeneratorCommands().commands,
+      if (app.container.has<QueueStore>()) ..._queueCommands(app, enableDemoSchedule),
+      ConsoleCommand('storage:probe', 'Verify the configured private disk with a temporary object.', (ctx) async {
+        if (ctx.arguments.isNotEmpty) return 2;
+        final disk = ctx.app.container.make<StorageManager>().disk();
+        final key = 'probe/' + jobRandomId() + '.txt';
+        try {
+          await disk.put(key, utf8.encode('ok'));
+          if (utf8.decode((await disk.get(key))!) != 'ok') throw StateError('Storage probe failed.');
+        } finally { await disk.delete(key); }
+        ctx.write('Storage probe passed.');
+        return 0;
+      }),
       ConsoleCommand('auth:create-user', 'Provision a verified local account: email role (password via stdin).', (ctx) async {
         if (ctx.arguments.length != 2 || !demoAuthEnabled(ctx.app.config)) {
           ctx.error('Use auth:create-user email role in local/testing on loopback.');
@@ -162,4 +179,34 @@ String? _readPassword() {
     stdin.echoMode = oldEcho;
     stderr.writeln();
   }
+}
+
+List<ConsoleCommand> _queueCommands(Application app, bool enableDemoSchedule) {
+  final disk = app.container.make<StorageManager>().disk();
+  final workflow = demoReport(disk);
+  final local = demoAuthEnabled(app.config);
+  return [
+    ...QueueCommands({
+      if (local) workflow.name: workflow.handle,
+    }, schedules: [
+      if (local && enableDemoSchedule)
+        ScheduledJob('demo-report', const Duration(minutes: 1), workflow.name,
+            workflow.job({'label': 'scheduled demo'}).data),
+    ]).commands,
+    ConsoleCommand('queue:demo', 'Enqueue a local-only private report workflow: ID.', (ctx) async {
+      if (!local || ctx.arguments.length != 1) return 2;
+      final id = QueueRules.id(ctx.arguments.single);
+      final queue = ctx.app.container.make<QueueStore>();
+      final added = await queue.dispatch(workflow.job({'label': 'demo report'}, id: id));
+      ctx.write(added ? 'Dispatched: ' + id : 'Already present: ' + id);
+      return 0;
+    }),
+    ConsoleCommand('queue:status', 'Inspect job state and attempt count; no payload.', (ctx) async {
+      if (ctx.arguments.length != 1) return 2;
+      final record = await ctx.app.container.make<QueueStore>().inspect(ctx.arguments.single);
+      if (record == null) { ctx.error('Job not found.'); return 1; }
+      ctx.write(record.id + ' ' + record.state.name + ' attempts=' + record.attempts.toString());
+      return 0;
+    }),
+  ];
 }

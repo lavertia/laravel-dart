@@ -2,6 +2,8 @@ import 'package:laravel_dart_framework/auth.dart';
 import 'package:laravel_dart_framework/cache.dart';
 import 'package:laravel_dart_framework/database.dart';
 import 'package:laravel_dart_framework/laravel.dart';
+import 'package:laravel_dart_framework/queue.dart';
+import 'package:laravel_dart_framework/storage.dart';
 
 import 'app/providers/app_service_provider.dart';
 import 'config/identity.dart';
@@ -12,7 +14,8 @@ import 'routes/web.dart';
 
 Application createApp({AppConfig? config, int? maxJsonBodyBytes,
     DatabaseManager? database, IdentityDelivery? identityDelivery,
-    SessionConfig? sessionConfig, CacheStore? cacheStore}) {
+    SessionConfig? sessionConfig, CacheStore? cacheStore,
+    QueueStore? queueStore, StorageManager? storage}) {
   final resolved = config ?? AppConfig();
   final identity = database == null ? null : IdentityService(
       () => database.connection(), roles: appRoles(), delivery: identityDelivery);
@@ -25,6 +28,8 @@ Application createApp({AppConfig? config, int? maxJsonBodyBytes,
       const AppServiceProvider(),
       if (database != null) DatabaseServiceProvider(database),
       CacheServiceProvider(cacheStore ?? MemoryCacheStore()),
+      if (queueStore != null) QueueServiceProvider(queueStore),
+      StorageServiceProvider(storage ?? StorageManager({'private': LocalDisk('storage/private')})),
     ],
     services: (container) {
       if (identity != null) container.instance<IdentityService>(identity);

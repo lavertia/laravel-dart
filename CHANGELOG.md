@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0-dev.1
+
+- Integrate SQL/Redis queues with dedicated Redis configuration, optional worker/scheduler commands and queue migration.
+- Add local-only two-step demo report workflow, persistent job status and private storage configuration/probe. No public file routes.
+- Native SQL/Redis worker and workflow smoke checks plus regression tests; CI pending.
+
 ## 0.9.0-dev.1
 
 - Adopt verified Phase 3B identity and Phase 4A cache framework; append identity/session/rate-limit migrations.

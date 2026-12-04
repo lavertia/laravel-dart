@@ -118,6 +118,9 @@ jobs:
           set -euo pipefail
           artisan=./build/artisan/bundle/bin/artisan
           export DB_SQLITE_PATH="$RUNNER_TEMP/laravel-dart-native.sqlite"
+          export STORAGE_PRIVATE_PATH="$RUNNER_TEMP/laravel-dart-private"
+          export QUEUE_CONNECTION=database QUEUE_NAME=native
+          "$artisan" storage:probe
           for driver in postgres sqlite mysql; do
             export DB_CONNECTION="$driver"
             if [ "$driver" = mysql ]; then
@@ -127,6 +130,13 @@ jobs:
             fi
             "$artisan" migrate
             "$artisan" migrate:status
+            id="native-$driver"
+            "$artisan" queue:demo "$id"
+            "$artisan" queue:demo "$id" | grep -q 'Already present'
+            "$artisan" queue:work --once | grep -q completed
+            "$artisan" queue:status "$id" | grep -q 'completed attempts=1'
+            digest=$(printf '%s' "$id" | sha256sum | cut -d' ' -f1)
+            jq -e '.status == "completed"' "$STORAGE_PRIVATE_PATH/reports/$digest.json"
             printf '%s\n' 'native CI-only account password' | "$artisan" auth:create-user ci@example.test admin
             HOST=127.0.0.1 PORT=18080 "$artisan" serve &
             pid=$!
@@ -157,6 +167,24 @@ jobs:
             trap - EXIT
             "$artisan" migrate:rollback --force
           done
+      - name: Native Redis queue, workflow and scheduler
+        shell: bash
+        run: |
+          set -euo pipefail
+          artisan=./build/artisan/bundle/bin/artisan
+          export QUEUE_CONNECTION=redis QUEUE_NAME=native
+          export QUEUE_REDIS_HOST="$REDIS_HOST" QUEUE_REDIS_PORT="$REDIS_PORT"
+          export QUEUE_REDIS_TLS=true QUEUE_REDIS_PASSWORD="$REDIS_PASSWORD"
+          export QUEUE_REDIS_SSL_CA="$REDIS_SSL_CA" QUEUE_REDIS_NAMESPACE=starter_jobs_ci
+          export STORAGE_PRIVATE_PATH="$RUNNER_TEMP/laravel-dart-private"
+          "$artisan" queue:demo native-redis
+          "$artisan" queue:work --once | grep -q completed
+          "$artisan" queue:status native-redis | grep -q 'completed attempts=1'
+          digest=$(printf '%s' native-redis | sha256sum | cut -d' ' -f1)
+          jq -e '.status == "completed"' "$STORAGE_PRIVATE_PATH/reports/$digest.json"
+          QUEUE_DEMO_SCHEDULE=true "$artisan" schedule:run
+          "$artisan" queue:work --once | grep -q completed
+          "$artisan" queue:failed
       - name: Remove Redis container
         if: always()
         run: docker rm -f lavertia-redis-ci || true
