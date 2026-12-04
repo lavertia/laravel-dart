@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0-dev.1
+
+- Adopt verified Phase 3B identity and Phase 4A cache framework; append identity/session/rate-limit migrations.
+- Add local password-based verified account provisioning (stdin), auth pruning, optional delivery adapter and browser session configuration; protect catalog routes with real bearer role permissions. Existing demo tokens cannot authorize real accounts.
+- Add memory/Redis cache config and cache probe. Integration and native CI pending.
+
 ## 0.7.0-dev.1
 
 - Add MySQL dialect support, preserve historical PostgreSQL/SQLite schemas, and register model/migration generators.

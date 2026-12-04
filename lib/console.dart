@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:laravel_dart_framework/cache.dart';
 import 'package:laravel_dart_framework/database.dart';
 import 'package:laravel_dart_framework/auth.dart';
 import 'package:laravel_dart_framework/generators.dart';
@@ -10,9 +12,61 @@ import 'routes/auth.dart';
 Console createConsole(Application app, {
   void Function(String)? write,
   void Function(String)? error,
+  String? Function()? readPassword,
 }) =>
     Console(app, write: write, error: error, commands: [
       ...GeneratorCommands().commands,
+      ConsoleCommand('auth:create-user', 'Provision a verified local account: email role (password via stdin).', (ctx) async {
+        if (ctx.arguments.length != 2 || !demoAuthEnabled(ctx.app.config)) {
+          ctx.error('Use auth:create-user email role in local/testing on loopback.');
+          return 2;
+        }
+        final container = ctx.app.container;
+        if (!container.has<IdentityService>()) {
+          ctx.error('Configure a database and migrate first.');
+          return 2;
+        }
+        final identity = container.make<IdentityService>();
+        if (!identity.roles.contains(ctx.arguments[1])) {
+          ctx.error('Unknown role. Use member or admin.');
+          return 2;
+        }
+        final password = (readPassword ?? _readPassword)();
+        if (password == null) {
+          ctx.error('Password input required.');
+          return 2;
+        }
+        final account = await identity.provision(ctx.arguments[0], password, role: ctx.arguments[1]);
+        ctx.write('Created user: ' + account.id.toString());
+        return 0;
+      }),
+      ConsoleCommand('auth:prune', 'Remove expired rate limit buckets and auth proofs/credentials.', (ctx) async {
+        if (ctx.arguments.isNotEmpty) return _invalidArguments(ctx);
+        final manager = _database(ctx);
+        if (manager == null) return 2;
+        final identity = ctx.app.container.make<IdentityService>();
+        var removed = await identity.limiter.pruneExpired();
+        final now = DateTime.now().millisecondsSinceEpoch;
+        for (final table in ['auth_tokens', 'auth_sessions', 'identity_challenges']) {
+          removed += await QueryBuilder(manager.connection(), table)
+              .where('expires_at_ms', now, comparison: Comparison.lessOrEqual).delete();
+        }
+        ctx.write('Removed expired rows: ' + removed.toString());
+        return 0;
+      }),
+      ConsoleCommand('cache:probe', 'Verify configured cache backend using an isolated expiring test key.', (ctx) async {
+        if (ctx.arguments.isNotEmpty) return _invalidArguments(ctx);
+        final cache = ctx.app.container.make<CacheRepository>();
+        final key = 'probe:' + secureBytes(16).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+        try {
+          await cache.put(key, 'ok', const Duration(seconds: 30));
+          if (await cache.get(key) != 'ok') throw StateError('Cache probe failed.');
+        } finally {
+          await cache.forget(key);
+        }
+        ctx.write('Cache probe passed.');
+        return 0;
+      }),
       ConsoleCommand('app:ping', 'Check the example service binding.', (ctx) {
         if (ctx.arguments.isNotEmpty) {
           ctx.error('app:ping takes no arguments.');
@@ -95,4 +149,17 @@ DatabaseManager? _database(CommandContext ctx) {
     return null;
   }
   return container.make<DatabaseManager>();
+}
+
+String? _readPassword() {
+  if (!stdin.hasTerminal) return stdin.readLineSync();
+  final oldEcho = stdin.echoMode;
+  stderr.write('Password (minimum 15 characters): ');
+  try {
+    stdin.echoMode = false;
+    return stdin.readLineSync();
+  } finally {
+    stdin.echoMode = oldEcho;
+    stderr.writeln();
+  }
 }
