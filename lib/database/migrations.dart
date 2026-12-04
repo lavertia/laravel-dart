@@ -1,9 +1,10 @@
 import 'package:laravel_dart_framework/database.dart';
+import 'package:laravel_dart_framework/auth.dart';
 
 import 'migrations/create_products.dart';
 import 'migrations/add_product_categories.dart';
 
-const appMigrations = <Migration>[CreateProducts(), AddProductCategories()];
+const appMigrations = <Migration>[CreateProducts(), AddProductCategories(), CreateAuthTokens()];
 
 Migrator createMigrator(DatabaseManager manager) =>
     Migrator(manager.connection(), appMigrations);

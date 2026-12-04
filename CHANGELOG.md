@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0-dev.1
+
+- Add MySQL dialect support, preserve historical PostgreSQL/SQLite schemas, and register model/migration generators.
+- Add third migration for persistent token digests and local-only demo issuance/revocation CLI, guarded profile endpoints and policies.
+- Verify all three database drivers through CRUD, migrations, duplicate SKU races, authorization, revocation, and native bundle execution; CI pending.
+
 ## 0.5.0-dev.1
 
 - Pin verified dialect-aware framework; add opt-in SQLite file configuration alongside PostgreSQL.

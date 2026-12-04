@@ -1,6 +1,6 @@
 name: laravel_dart
 description: Independent Laravel-inspired Dart application starter.
-version: 0.5.0-dev.1
+version: 0.7.0-dev.1
 publish_to: none
 environment:
   sdk: '>=3.10.0 <4.0.0'
@@ -8,6 +8,6 @@ dependencies:
   laravel_dart_framework:
     git:
       url: https://github.com/lavertia/laravel-dart-framework.git
-      ref: 70d9ba53570d1649ffadfd851becc41b27175da5
+      ref: 428bdcd34919846d912087007cbaefa8b7c10031
 dev_dependencies:
   test: ^1.25.0

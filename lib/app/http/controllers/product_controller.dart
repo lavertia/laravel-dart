@@ -74,10 +74,22 @@ final class ProductController {
         // SQLite's BEGIN IMMEDIATE already serializes competing writers.
         final category = await tx.execute(
             'SELECT id FROM categories WHERE id = ' + dialect.parameter(1) +
-                (dialect == SqlDialect.postgres ? ' FOR KEY SHARE' : ''),
+                (dialect == SqlDialect.postgres ? ' FOR KEY SHARE' :
+                 dialect == SqlDialect.mysql ? ' FOR SHARE' : ''),
             parameters: [categoryId]);
         if (category.rows.isEmpty) {
           throw ValidationFailure({'category_id': ['Category does not exist.']});
+        }
+      }
+      if (dialect == SqlDialect.mysql) {
+        try {
+          final product = await Product.model.using(tx).create({
+            'name': name!.trim(), 'sku': sku!.trim(), 'category_id': categoryId,
+          });
+          return Response.json(product.toJson(), status: 201);
+        } on MysqlFailure catch (error) {
+          if (error.code == 1062) throw const HttpFailure(409, 'SKU already exists.');
+          rethrow;
         }
       }
       final result = await tx.execute(

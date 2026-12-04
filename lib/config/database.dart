@@ -15,7 +15,10 @@ DatabaseManager? loadDatabase(Environment env) {
     case 'postgres':
       final config = PostgresConfig.fromEnvironment(env);
       return DatabaseManager({'default': () => PostgresConnection(config)});
+    case 'mysql':
+      final config = MysqlConfig.fromEnvironment(env);
+      return DatabaseManager({'default': () => MysqlConnection(config)});
     default:
-      throw const FormatException('DB_CONNECTION must be postgres, sqlite or disabled.');
+      throw const FormatException('DB_CONNECTION must be postgres, sqlite, mysql or disabled.');
   }
 }

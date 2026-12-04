@@ -10,8 +10,14 @@ final class CreateProducts extends Migration {
   Future<void> up(DatabaseSession tx) async {
     await Schema(tx).create('products', (table) {
       table.id();
-      table.text('name');
-      table.text('sku', unique: true);
+      // Keep historical PostgreSQL and SQLite schema intact.
+      if (dialectOf(tx) == SqlDialect.mysql) {
+        table.string('name', length: 200);
+        table.string('sku', length: 64, unique: true);
+      } else {
+        table.text('name');
+        table.text('sku', unique: true);
+      }
     });
     await Schema(tx).index('products_name_idx', 'products', ['name']);
   }
