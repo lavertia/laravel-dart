@@ -5,7 +5,7 @@
 - Pin verified Phase 2B ORM framework commit.
 - Add non-destructive forward product-category migration, typed Category/Product models, batched belongs-to loading and ORM-backed update/delete.
 - Add category demo endpoints and integration tests for nullable associations and invalid foreign keys.
-- Keep product DELETE hard-delete behavior and atomic duplicate SKU handling. Starter CI pending.
+- Keep product DELETE hard-delete behavior and atomic duplicate SKU handling. [CI passed](https://github.com/lavertia/laravel-dart/actions/runs/47291343467): PostgreSQL integration, category association, CRUD, validation, migrations and native server smoke checks.
 
 ## 0.3.0-dev.1
 
