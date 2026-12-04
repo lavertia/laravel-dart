@@ -109,7 +109,7 @@ jobs:
         run: |
           set -euo pipefail
           export DART_DATA_HOME="$RUNNER_TEMP/dart-install"
-          dart install 'laravel_dart_cli@{git: {url: https://github.com/lavertia/laravel-dart-framework.git, path: packages/laravel_cli, ref: 3ec267977d59cd5ebb124a645db476eddab4f808}}'
+          dart install 'laravel_dart_cli@{git: {url: https://github.com/lavertia/laravel-dart-framework.git, path: packages/laravel_cli, ref: 6f970e44df0e4dc3a90ca1783bee17cfb3c9cfbb}}'
           export PATH="$DART_DATA_HOME/install/bin:$PATH"
           laravel --cli-version
           laravel about

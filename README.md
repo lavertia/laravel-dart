@@ -111,7 +111,7 @@ See [queues and workflows](https://github.com/lavertia/laravel-dart-framework/bl
 
 Install once using the documented Dart 3.14.2 toolchain:
 
-    dart install 'laravel_dart_cli@{git: {url: https://github.com/lavertia/laravel-dart-framework.git, path: packages/laravel_cli, ref: 3ec267977d59cd5ebb124a645db476eddab4f808}}'
+    dart install 'laravel_dart_cli@{git: {url: https://github.com/lavertia/laravel-dart-framework.git, path: packages/laravel_cli, ref: 6f970e44df0e4dc3a90ca1783bee17cfb3c9cfbb}}'
     laravel --cli-version
 
 Follow the install command's PATH instructions. If a PHP Laravel installer already owns `laravel`, do not overwrite it blindly; use the original Dart command or adjust PATH deliberately. Inside this project (or a subdirectory):
