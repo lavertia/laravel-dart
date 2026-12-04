@@ -2,7 +2,7 @@
 
 Independent, unofficial Laravel-inspired Dart backend starter. Experimental pre-alpha, not production ready. Framework pinned to a verified Git commit.
 
-Version 0.11.0-dev.1; Dart >=3.10.
+Version 0.13.0-dev.1; Dart >=3.13.
 
 ## Quick start
 
@@ -25,7 +25,7 @@ POST /api/identity/login with JSON email/password; use the returned opaque token
 
 Browser session routes: POST /api/identity/session/login, GET /api/identity/session/me, POST /api/identity/session/logout and POST /api/identity/session/password/change. Configure AUTH_ORIGIN as an exact trusted HTTPS origin; local loopback HTTP is permitted only in local/testing. Send Origin and X-CSRF-Token on unsafe session requests. Browser sessions use distinct cookies and are not API bearer credentials.
 
-Public register, resend and forgot endpoints are mounted only if a trusted IdentityDelivery callback is passed to createApp. The default starter deliberately has no mail transport and does not expose recovery proofs. Integrate a real mail adapter before enabling public registration. Verify endpoint and reset endpoint accept JSON token/password, not URL tokens. Demo token endpoints from 3A remain local-only and cannot access real account routes.
+Public register, resend and forgot endpoints are mounted only if a trusted IdentityDelivery callback is passed to createApp. The default starter disables mail; configure SMTP and AUTH_MAIL_URL to enable public registration and recovery without exposing proofs. Verify endpoint and reset endpoint accept JSON token/password, not URL tokens. Demo token endpoints from 3A remain local-only and cannot access real account routes.
 
 Roles: member can read the shared sample catalog; admin can read/write. All product/category endpoints now require real bearer authentication. This is a breaking change from earlier unauthenticated examples. The sample catalog is global, not tenant-isolated. Demo users endpoints are local-only. No production RBAC administration UI or tenant policy implementation.
 
@@ -66,7 +66,7 @@ The probe writes and deletes a unique short-lived key and closes resources on sh
     dart build cli --target=bin/artisan.dart --output=build/artisan
     ./build/artisan/bundle/bin/artisan serve
 
-Keep the entire native bundle including lib assets. See [identity](https://github.com/lavertia/laravel-dart-framework/blob/aaa1e687fb93ba9618b377f061906b16218c5901/docs/identity.md), [cache](https://github.com/lavertia/laravel-dart-framework/blob/aaa1e687fb93ba9618b377f061906b16218c5901/docs/cache.md), [ORM](https://github.com/lavertia/laravel-dart-framework/blob/aaa1e687fb93ba9618b377f061906b16218c5901/docs/orm.md), [roadmap](https://github.com/lavertia/laravel-dart-framework/blob/aaa1e687fb93ba9618b377f061906b16218c5901/docs/roadmap.md). Generated migrations require explicit registration. No full IAM, MFA, email transport or security audit yet.
+Keep the entire native bundle including lib assets. See [identity](https://github.com/lavertia/laravel-dart-framework/blob/f8d434a182babd947af30fb1da9cef722d6005e9/docs/identity.md), [cache](https://github.com/lavertia/laravel-dart-framework/blob/f8d434a182babd947af30fb1da9cef722d6005e9/docs/cache.md), [ORM](https://github.com/lavertia/laravel-dart-framework/blob/f8d434a182babd947af30fb1da9cef722d6005e9/docs/orm.md), [roadmap](https://github.com/lavertia/laravel-dart-framework/blob/f8d434a182babd947af30fb1da9cef722d6005e9/docs/roadmap.md). Generated migrations require explicit registration. No full IAM, MFA or independent security audit yet.
 
 ## Jobs, workflows and private storage
 
@@ -85,4 +85,43 @@ The demo is local/testing loopback only. It runs a two-step workflow and writes 
 
 Run queue:work under a supervisor for continuous polling. Jobs are at-least-once; lease tokens fence stale writes, but handler side effects must be idempotent. No hard cancellation of Dart Futures. For a local scheduler example set QUEUE_DEMO_SCHEDULE=true and invoke schedule:run once per minute using an external cron/systemd timer. The demo is off by default. No missed-slot catch-up. Do not enable demo workflows in production; register your own handlers and schedules.
 
-See [queues and workflows](https://github.com/lavertia/laravel-dart-framework/blob/aaa1e687fb93ba9618b377f061906b16218c5901/docs/queue.md) and [storage](https://github.com/lavertia/laravel-dart-framework/blob/aaa1e687fb93ba9618b377f061906b16218c5901/docs/storage.md). Cloud disks, streaming files, real mail transport and other Phase 5 modules remain planned.
+See [queues and workflows](https://github.com/lavertia/laravel-dart-framework/blob/f8d434a182babd947af30fb1da9cef722d6005e9/docs/queue.md) and [storage](https://github.com/lavertia/laravel-dart-framework/blob/f8d434a182babd947af30fb1da9cef722d6005e9/docs/storage.md). Private S3-compatible storage and SMTP are now optional; streaming files remain planned.
+
+## Global Laravel CLI
+
+Install once using Dart 3.10+:
+
+    dart install https://github.com/lavertia/laravel-dart-framework.git --git-path packages/laravel_cli
+    laravel --cli-version
+
+Follow the install command's PATH instructions. If a PHP Laravel installer already owns `laravel`, do not overwrite it blindly; use the original Dart command or adjust PATH deliberately. Inside this project (or a subdirectory):
+
+    laravel migrate
+    laravel make:model Product products
+    laravel make:controller ProductController
+    laravel make:middleware AuditRequest
+    laravel make:job GenerateReport
+    laravel route:list
+    laravel serve
+
+The launcher is native AOT but invokes project-local Dart tooling, so the project's dependency pin controls behavior. Production still uses the native Artisan bundle. Run only inside trusted projects.
+
+## Phase 5B application adapters
+
+MAIL_MAILER=smtp with MAIL_HOST/PORT/FROM/TLS and optional MAIL_USERNAME/PASSWORD enables SMTP. AUTH_MAIL_URL must be an HTTPS URL of the real verification/reset UI, not a token URL. Without this value registration and recovery stay disabled. Never log proofs or queue them in plaintext. Delivery failure is generic; no durable outbox.
+
+GET /api/notifications and POST /api/notifications/{id}/read require real bearer identity and scope to the current account. Use DatabaseChannel from the container in trusted app code to create messages. WebSocket GET /api/broadcast/notifications uses the browser session cookie and configured exact origin; publish trusted application events via BroadcastHub, local isolate only. No public send endpoint.
+
+STORAGE_DRIVER=s3 selects a private pre-created S3-compatible bucket; configure S3_ENDPOINT, S3_BUCKET, S3_REGION and credentials in the environment. TLS and bounded single-object operations, no public ACL or multipart streaming. Signed URLs are bearer secrets.
+
+Optional local Inertia React demo:
+
+    npm install
+    npm run build
+    INERTIA_DEMO=true laravel serve
+
+Open /inertia. Core server-side Inertia v3 protocol, not full Laravel adapter parity. Assets are explicitly loaded from a bounded fixed bundle; no public file browsing. Demo is disabled outside local/testing loopback.
+
+## Phase 6A
+
+HTTP_MAX_CONCURRENT, HTTP_BODY_TIMEOUT_MS and HTTP_REQUEST_LOG control isolate-local admission, body deadlines and sanitized request events. Metrics are accessible to trusted code via HttpRuntime.snapshot(), not exposed publicly. No multi-isolate supervisor or comparative performance claim yet.

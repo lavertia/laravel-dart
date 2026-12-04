@@ -1,3 +1,8 @@
+## 0.13.0-dev.1 — Phase 5B / 6A
+
+- Global Laravel Dart launcher project marker; optional SMTP, account-scoped notifications, session-authorized WebSocket subscription, private S3 storage, Inertia React demo and HTTP runtime configuration.
+- Framework pinned to the Phase 5B / 6A implementation; integration verification pending.
+
 # Changelog
 
 ## 0.11.0-dev.1

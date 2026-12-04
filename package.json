@@ -1,0 +1,16 @@
+{
+  "name": "laravel-dart-inertia-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild resources/js/app.jsx --bundle --minify --format=esm --outfile=public/assets/app.js"
+  },
+  "dependencies": {
+    "@inertiajs/react": "3.11.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

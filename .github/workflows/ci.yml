@@ -103,6 +103,28 @@ jobs:
             echo "REDIS_NAMESPACE=starter_ci"
           } >> "$GITHUB_ENV"
       - run: dart pub get
+      - name: Install and verify global Laravel Dart launcher
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DART_DATA_HOME="$RUNNER_TEMP/dart-install"
+          dart install https://github.com/lavertia/laravel-dart-framework.git --git-path packages/laravel_cli --git-ref f8d434a182babd947af30fb1da9cef722d6005e9
+          export PATH="$DART_DATA_HOME/install/bin:$PATH"
+          laravel --cli-version
+          laravel about
+          (cd lib && laravel route:list)
+          laravel make:model CliSmoke cli_smokes
+          test -f lib/app/models/cli_smoke.dart
+          rm lib/app/models/cli_smoke.dart
+          export DB_CONNECTION=sqlite DB_SQLITE_PATH="$RUNNER_TEMP/cli.sqlite"
+          laravel migrate
+          laravel migrate:status
+          laravel migrate:rollback --force
+      - name: Build Inertia React example
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          test -s public/assets/app.js
       - run: dart analyze
       - run: dart test --concurrency=1
       - run: dart build cli --target=bin/artisan.dart --output=build/artisan

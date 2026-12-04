@@ -12,3 +12,6 @@ coverage/
 *.sqlite-shm
 
 /storage/
+
+/node_modules/
+/public/assets/

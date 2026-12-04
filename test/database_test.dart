@@ -58,7 +58,7 @@ void main() {
     test('migrate CLI, actual HTTP CRUD, duplicate SKU and rollback CLI', () async {
       final setup = manager();
       try {
-        for (final table in ['queue_jobs', 'identity_challenges', 'identity_users', 'auth_sessions', 'rate_limits']) {
+        for (final table in ['notifications', 'queue_jobs', 'identity_challenges', 'identity_users', 'auth_sessions', 'rate_limits']) {
           await setup.connection().execute('DROP TABLE IF EXISTS ' + table);
         }
         await setup.connection().execute('DROP TABLE IF EXISTS auth_tokens');
@@ -79,6 +79,7 @@ void main() {
       expect(output.last, contains('0005_create_auth_sessions'));
       expect(output.last, contains('0006_create_rate_limits'));
       expect(output.last, contains('0007_create_queue_jobs'));
+      expect(output.last, contains('0008_create_notifications'));
       const password = 'starter integration password';
       for (final role in ['admin', 'member']) {
         expect(await createConsole(createApp(config: config, database: manager()),
