@@ -1,0 +1,3 @@
+# Contributor instructions
+
+This is an application starter, not the framework itself. Put reusable infrastructure in lavertia/laravel-dart-framework. Keep controllers thin, request and tenant data local, and dependencies pinned intentionally. Add tests and run dart pub get, dart format ., dart analyze, dart test and AOT compilation before calling changes verified. Never commit secrets. No official Laravel affiliation or production-ready claims.
