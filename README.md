@@ -125,3 +125,5 @@ Open /inertia. Core server-side Inertia v3 protocol, not full Laravel adapter pa
 ## Phase 6A
 
 HTTP_MAX_CONCURRENT, HTTP_BODY_TIMEOUT_MS and HTTP_REQUEST_LOG control isolate-local admission, body deadlines and sanitized request events. Metrics are accessible to trusted code via HttpRuntime.snapshot(), not exposed publicly. No multi-isolate supervisor or comparative performance claim yet.
+
+Verification: [15 passing starter tests and native HTTP, SQL, Redis, Inertia and installed launcher smoke](https://github.com/lavertia/laravel-dart/actions/runs/47304701574). React assets build and serve; browser E2E navigation and full Inertia parity are not verified. Direct npm dependencies are pinned; a committed npm lockfile and deterministic frontend build policy remain follow-up work.
