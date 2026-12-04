@@ -4,7 +4,7 @@
 
 - Adopt verified Phase 3B identity and Phase 4A cache framework; append identity/session/rate-limit migrations.
 - Add local password-based verified account provisioning (stdin), auth pruning, optional delivery adapter and browser session configuration; protect catalog routes with real bearer role permissions. Existing demo tokens cannot authorize real accounts.
-- Add memory/Redis cache config and cache probe. Integration and native CI pending.
+- Add memory/Redis cache config and cache probe. [CI passed](https://github.com/lavertia/laravel-dart/actions/runs/47297810866): authenticated catalog CRUD on three SQL engines, role enforcement, registration/reset with injected delivery, session CSRF, memory and Redis TLS cache probe, native Artisan/server smoke.
 
 ## 0.7.0-dev.1
 
