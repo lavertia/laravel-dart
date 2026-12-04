@@ -9,8 +9,10 @@ final class CategoryController {
   final DatabaseManager db;
 
   Future<Response> index(Request request) async {
-    final page = await Category.model.query(db.connection())
-        .orderBy('id').paginate(perPage: 100);
+    final page = await Category.model
+        .query(db.connection())
+        .orderBy('id')
+        .paginate(perPage: 100);
     return Response.json({
       'data': page.items.map((category) => category.toJson()).toList(),
       'total': page.total,

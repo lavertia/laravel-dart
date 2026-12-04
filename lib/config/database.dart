@@ -9,7 +9,9 @@ DatabaseManager? loadDatabase(Environment env) {
     case 'sqlite':
       final config = SqliteConfig.fromEnvironment(env);
       if (config.path == ':memory:') {
-        throw const FormatException('Starter requires a persistent SQLite file for separate Artisan commands.');
+        throw const FormatException(
+          'Starter requires a persistent SQLite file for separate Artisan commands.',
+        );
       }
       return DatabaseManager({'default': () => SqliteConnection(config)});
     case 'postgres':
@@ -19,6 +21,8 @@ DatabaseManager? loadDatabase(Environment env) {
       final config = MysqlConfig.fromEnvironment(env);
       return DatabaseManager({'default': () => MysqlConnection(config)});
     default:
-      throw const FormatException('DB_CONNECTION must be postgres, sqlite, mysql or disabled.');
+      throw const FormatException(
+        'DB_CONNECTION must be postgres, sqlite, mysql or disabled.',
+      );
   }
 }

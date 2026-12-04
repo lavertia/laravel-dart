@@ -16,6 +16,10 @@ final class UserController {
     final name = input.string('name', min: 2, max: 120);
     final age = input.integer('age', min: 18, max: 120);
     input.validate();
-    return Response.json({'name': name!, 'age': age!, 'demo': true}, status: 201);
+    return Response.json({
+      'name': name!,
+      'age': age!,
+      'demo': true,
+    }, status: 201);
   }
 }

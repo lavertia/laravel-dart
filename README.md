@@ -1,8 +1,13 @@
 # Laravel Dart
 
+## Phase 6 and documentation
+
+Version 0.14.0-dev.1 adds supervised AOT HTTP workers, graceful drain, private Prometheus metrics and expanded Inertia v3 support. Read the [Laravel Dart documentation](https://github.com/lavertia/laravel-dart-docs) for installation, macOS commands, API guides, deployment and reusable development prompts. This is an independent experimental project.
+
+
 Independent, unofficial Laravel-inspired Dart backend starter. Experimental pre-alpha, not production ready. Framework pinned to a verified Git commit.
 
-Version 0.13.0-dev.1; Dart >=3.13.
+Version 0.14.0-dev.1; Dart >=3.13.
 
 ## Quick start
 
@@ -11,7 +16,7 @@ Version 0.13.0-dev.1; Dart >=3.13.
     cp .env.example .env
     dart pub get
 
-For a local persistent SQLite example set DB_CONNECTION=sqlite in .env. Alternatively use PostgreSQL with the existing compose.yaml, or MySQL 8.4 with its own database and verified TLS. Run:
+For a local persistent SQLite example set DB_CONNECTION=sqlite in .env. Alternatively use PostgreSQL with `docker compose -f compose.database.yaml up -d`, or MySQL 8.4 with its own database and verified TLS. Run:
 
     dart run bin/artisan.dart migrate
     dart run bin/artisan.dart auth:create-user admin@example.test admin
@@ -66,7 +71,7 @@ The probe writes and deletes a unique short-lived key and closes resources on sh
     dart build cli --target=bin/artisan.dart --output=build/artisan
     ./build/artisan/bundle/bin/artisan serve
 
-Keep the entire native bundle including lib assets. See [identity](https://github.com/lavertia/laravel-dart-framework/blob/4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3/docs/identity.md), [cache](https://github.com/lavertia/laravel-dart-framework/blob/4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3/docs/cache.md), [ORM](https://github.com/lavertia/laravel-dart-framework/blob/4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3/docs/orm.md), [roadmap](https://github.com/lavertia/laravel-dart-framework/blob/4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3/docs/roadmap.md). Generated migrations require explicit registration. No full IAM, MFA or independent security audit yet.
+Keep the entire native bundle including lib assets. See [identity](https://github.com/lavertia/laravel-dart-framework/blob/291a36d95c4fecb562a2448ea42190340d3779bc/docs/identity.md), [cache](https://github.com/lavertia/laravel-dart-framework/blob/291a36d95c4fecb562a2448ea42190340d3779bc/docs/cache.md), [ORM](https://github.com/lavertia/laravel-dart-framework/blob/291a36d95c4fecb562a2448ea42190340d3779bc/docs/orm.md), [roadmap](https://github.com/lavertia/laravel-dart-framework/blob/291a36d95c4fecb562a2448ea42190340d3779bc/docs/roadmap.md). Generated migrations require explicit registration. No full IAM, MFA or independent security audit yet.
 
 ## Jobs, workflows and private storage
 
@@ -85,7 +90,7 @@ The demo is local/testing loopback only. It runs a two-step workflow and writes 
 
 Run queue:work under a supervisor for continuous polling. Jobs are at-least-once; lease tokens fence stale writes, but handler side effects must be idempotent. No hard cancellation of Dart Futures. For a local scheduler example set QUEUE_DEMO_SCHEDULE=true and invoke schedule:run once per minute using an external cron/systemd timer. The demo is off by default. No missed-slot catch-up. Do not enable demo workflows in production; register your own handlers and schedules.
 
-See [queues and workflows](https://github.com/lavertia/laravel-dart-framework/blob/4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3/docs/queue.md) and [storage](https://github.com/lavertia/laravel-dart-framework/blob/4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3/docs/storage.md). Private S3-compatible storage and SMTP are now optional; streaming files remain planned.
+See [queues and workflows](https://github.com/lavertia/laravel-dart-framework/blob/291a36d95c4fecb562a2448ea42190340d3779bc/docs/queue.md) and [storage](https://github.com/lavertia/laravel-dart-framework/blob/291a36d95c4fecb562a2448ea42190340d3779bc/docs/storage.md). Private S3-compatible storage and SMTP are now optional; streaming files remain planned.
 
 ## Global Laravel CLI
 
@@ -127,3 +132,16 @@ Open /inertia. Core server-side Inertia v3 protocol, not full Laravel adapter pa
 HTTP_MAX_CONCURRENT, HTTP_BODY_TIMEOUT_MS and HTTP_REQUEST_LOG control isolate-local admission, body deadlines and sanitized request events. Metrics are accessible to trusted code via HttpRuntime.snapshot(), not exposed publicly. No multi-isolate supervisor or comparative performance claim yet.
 
 Verification: [15 passing starter tests and native HTTP, SQL, Redis, Inertia and installed launcher smoke](https://github.com/lavertia/laravel-dart/actions/runs/47304701574). React assets build and serve; browser E2E navigation and full Inertia parity are not verified. Direct npm dependencies are pinned; a committed npm lockfile and deterministic frontend build policy remain follow-up work.
+
+## Supervised runtime and container
+
+`laravel serve` reads HTTP_WORKERS (default 1), HTTP_STARTUP_TIMEOUT_MS and HTTP_SHUTDOWN_TIMEOUT_MS. Every worker owns its own SQL pool and in-memory services. Size connections as workers × DB_POOL_SIZE; use shared Redis/SQL for data that must cross workers.
+
+```bash
+HTTP_WORKERS=2 METRICS_PORT=9090 dart run bin/artisan.dart serve
+curl http://127.0.0.1:9090/ready
+curl http://127.0.0.1:9090/metrics
+docker compose up --build -d
+```
+
+The application Compose example binds only host loopback 8080, runs UID 10001 with a read-only filesystem and persistent private storage, and leaves the database disabled until configured. `compose.database.yaml` preserves the optional local PostgreSQL development service. Run migrations once before application workers. Docker health is liveness; `/ready` on the private metrics listener reflects the worker group. Do not publish the metrics port. See `deploy/` for Caddy and systemd templates. The React demo is intentionally local/testing only; production Inertia pages must register their own guarded routes.

@@ -1,0 +1,27 @@
+[Unit]
+Description=Laravel Dart application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=laravel-dart
+Group=laravel-dart
+WorkingDirectory=/opt/laravel-dart/current
+EnvironmentFile=/etc/laravel-dart/app.env
+ExecStart=/opt/laravel-dart/current/artisan/bin/artisan serve
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+KillMode=control-group
+TimeoutStopSec=40
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/laravel-dart
+LimitNOFILE=65536
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

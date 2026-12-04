@@ -6,7 +6,11 @@ import '../app/http/controllers/category_controller.dart';
 import '../app/http/controllers/product_controller.dart';
 
 /// Shared example catalog, not a multi-tenant resource.
-void registerProductRoutes(Router router, DatabaseManager database, IdentityGuard guard) {
+void registerProductRoutes(
+  Router router,
+  DatabaseManager database,
+  IdentityGuard guard,
+) {
   final controller = ProductController(database);
   final categories = CategoryController(database);
   final read = [guard.middleware, Gate.ability('products:read')];

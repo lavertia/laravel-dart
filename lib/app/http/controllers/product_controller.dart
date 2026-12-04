@@ -22,7 +22,9 @@ final class ProductController {
     if (values == null) return fallback;
     final value = values.length == 1 ? int.tryParse(values.single) : null;
     if (value == null || value < 1 || value > max) {
-      throw ValidationFailure({key: ['Invalid pagination value.']});
+      throw ValidationFailure({
+        key: ['Invalid pagination value.'],
+      });
     }
     return value;
   }
@@ -34,9 +36,13 @@ final class ProductController {
 
   Future<Response> index(Request request) async {
     final session = db.connection();
-    final page = await Product.model.query(session).orderBy('id').paginate(
-        page: _positive(request, 'page', 1, 1000000),
-        perPage: _positive(request, 'per_page', 25, 100));
+    final page = await Product.model
+        .query(session)
+        .orderBy('id')
+        .paginate(
+          page: _positive(request, 'page', 1, 1000000),
+          perPage: _positive(request, 'per_page', 25, 100),
+        );
     final products = await loadRelation(session, page.items, Product.category);
     return Response.json({
       'data': products.map(_json).toList(),
@@ -63,7 +69,9 @@ final class ProductController {
     input.validate();
     final categoryId = body['category_id'];
     if (categoryId != null && (categoryId is! int || categoryId <= 0)) {
-      throw ValidationFailure({'category_id': ['Expected a positive integer or null.']});
+      throw ValidationFailure({
+        'category_id': ['Expected a positive integer or null.'],
+      });
     }
 
     // The uniqueness constraint is authoritative. Lock the chosen category
@@ -73,32 +81,47 @@ final class ProductController {
       if (categoryId != null) {
         // SQLite's BEGIN IMMEDIATE already serializes competing writers.
         final category = await tx.execute(
-            'SELECT id FROM categories WHERE id = ' + dialect.parameter(1) +
-                (dialect == SqlDialect.postgres ? ' FOR KEY SHARE' :
-                 dialect == SqlDialect.mysql ? ' FOR SHARE' : ''),
-            parameters: [categoryId]);
+          'SELECT id FROM categories WHERE id = ' +
+              dialect.parameter(1) +
+              (dialect == SqlDialect.postgres
+                  ? ' FOR KEY SHARE'
+                  : dialect == SqlDialect.mysql
+                  ? ' FOR SHARE'
+                  : ''),
+          parameters: [categoryId],
+        );
         if (category.rows.isEmpty) {
-          throw ValidationFailure({'category_id': ['Category does not exist.']});
+          throw ValidationFailure({
+            'category_id': ['Category does not exist.'],
+          });
         }
       }
       if (dialect == SqlDialect.mysql) {
         try {
           final product = await Product.model.using(tx).create({
-            'name': name!.trim(), 'sku': sku!.trim(), 'category_id': categoryId,
+            'name': name!.trim(),
+            'sku': sku!.trim(),
+            'category_id': categoryId,
           });
           return Response.json(product.toJson(), status: 201);
         } on MysqlFailure catch (error) {
-          if (error.code == 1062) throw const HttpFailure(409, 'SKU already exists.');
+          if (error.code == 1062)
+            throw const HttpFailure(409, 'SKU already exists.');
           rethrow;
         }
       }
       final result = await tx.execute(
-          'INSERT INTO products (name, sku, category_id) VALUES (' +
-          List.generate(3, (i) => dialect.parameter(i + 1)).join(', ') +
-          ') ON CONFLICT (sku) DO NOTHING RETURNING *',
-          parameters: [name!.trim(), sku!.trim(), categoryId]);
-      if (result.rows.isEmpty) throw const HttpFailure(409, 'SKU already exists.');
-      return Response.json(Product.fromRow(result.rows.single).toJson(), status: 201);
+        'INSERT INTO products (name, sku, category_id) VALUES (' +
+            List.generate(3, (i) => dialect.parameter(i + 1)).join(', ') +
+            ') ON CONFLICT (sku) DO NOTHING RETURNING *',
+        parameters: [name!.trim(), sku!.trim(), categoryId],
+      );
+      if (result.rows.isEmpty)
+        throw const HttpFailure(409, 'SKU already exists.');
+      return Response.json(
+        Product.fromRow(result.rows.single).toJson(),
+        status: 201,
+      );
     });
   }
 
@@ -121,7 +144,9 @@ final class ProductController {
   }
 
   Future<Response> destroy(Request request) async {
-    final deleted = await Product.model.using(db.connection()).delete(_id(request));
+    final deleted = await Product.model
+        .using(db.connection())
+        .delete(_id(request));
     if (!deleted) throw const HttpFailure(404, 'Product not found.');
     return Response.json(null, status: 204);
   }

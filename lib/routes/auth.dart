@@ -23,8 +23,12 @@ void registerDemoAuthRoutes(Router router, DatabaseManager db) {
     });
     group.get('/profile/{subject}', (request) async {
       final subject = request.params['subject']!;
-      await Gate.authorize(request, 'profile:read', subject,
-          (principal, resource) => principal.subject == resource);
+      await Gate.authorize(
+        request,
+        'profile:read',
+        subject,
+        (principal, resource) => principal.subject == resource,
+      );
       return Response.json({'subject': subject});
     });
   }, middleware: [guard.middleware]);
@@ -42,5 +46,6 @@ final class _LazyDemoTokenStore implements TokenStore {
   @override
   Future<bool> revoke(String digest, int nowMs) => _store.revoke(digest, nowMs);
   @override
-  Future<int> revokeSubject(String subject, int nowMs) => _store.revokeSubject(subject, nowMs);
+  Future<int> revokeSubject(String subject, int nowMs) =>
+      _store.revokeSubject(subject, nowMs);
 }

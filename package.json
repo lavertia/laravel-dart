@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild resources/js/app.jsx --bundle --minify --format=esm --outfile=public/assets/app.js"
+    "build": "esbuild resources/js/app.jsx --bundle --minify --format=esm --outfile=public/assets/app.js",
+    "dev": "esbuild resources/js/app.jsx --bundle --format=esm --outfile=public/assets/app.js --watch",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@inertiajs/react": "3.11.0",
@@ -11,6 +13,7 @@
     "react-dom": "19.2.3"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "esbuild": "0.28.2"
   }
 }

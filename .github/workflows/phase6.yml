@@ -1,0 +1,75 @@
+name: Phase 6 macOS and container
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.os }}
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: disabled
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: '3.14.2'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: dart pub get --enforce-lockfile
+      - run: npm ci
+      - run: npm run build
+      - run: dart analyze
+      - run: dart test --concurrency=1
+      - run: dart build cli --target=bin/artisan.dart --output=build/artisan
+      - run: python3 tool/native_smoke.py
+      - name: Native SQLite commands
+        run: |
+          export DB_CONNECTION=sqlite DB_SQLITE_PATH="$RUNNER_TEMP/mac.sqlite"
+          ./build/artisan/bundle/bin/artisan migrate
+          ./build/artisan/bundle/bin/artisan migrate:status
+          ./build/artisan/bundle/bin/artisan storage:probe
+          ./build/artisan/bundle/bin/artisan migrate:rollback --force
+      - name: Inertia browser test against native worker group
+        run: |
+          npx playwright install chromium
+          INERTIA_E2E_WORKERS=2 INERTIA_E2E_SERVER_COMMAND='./build/artisan/bundle/bin/artisan serve' npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-report-${{ matrix.os }}
+          path: |
+            playwright-report/
+            test-results/
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native runtime image
+        run: docker build -t laravel-dart:ci .
+      - name: Verify non-root, read-only runtime and SIGTERM
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name ld-ci --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            -v ld-ci-storage:/app/storage -p 127.0.0.1:18087:8080 laravel-dart:ci
+          trap 'docker logs ld-ci; docker rm -f ld-ci' EXIT
+          ready=false
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:18087/up >/dev/null; then ready=true; break; fi
+            sleep 1
+          done
+          test "$ready" = true
+          test "$(docker exec ld-ci id -u)" = 10001
+          docker exec ld-ci curl -fsS http://127.0.0.1:9090/ready
+          docker exec ld-ci curl -fsS http://127.0.0.1:9090/metrics | grep -q 'laravel_dart_workers_ready 2'
+          docker exec ld-ci /app/artisan/bin/artisan storage:probe
+          docker stop --time 40 ld-ci
+          test "$(docker inspect -f '{{.State.ExitCode}}' ld-ci)" = 0
