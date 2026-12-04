@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0-dev.1
+
+- Pin verified dialect-aware framework; add opt-in SQLite file configuration alongside PostgreSQL.
+- Keep existing product/category migration identities; adapt category DDL and product conflict handling for SQLite, preserving PostgreSQL behavior.
+- Test both drivers through migrations, HTTP CRUD, relations, concurrent duplicate SKU rejection and native asset-aware CLI/server bundles.
+- Raise minimum Dart to 3.10. Starter CI pending.
+
 ## 0.4.0-dev.1
 
 - Pin verified Phase 2B ORM framework commit.

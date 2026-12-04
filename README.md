@@ -2,11 +2,11 @@
 
 Independent application starter for [Laravel Dart Framework](https://github.com/lavertia/laravel-dart-framework). Unofficial, experimental pre-alpha; not affiliated with Laravel.
 
-Version 0.4.0-dev.1.
+Version 0.5.0-dev.1.
 
 ## Getting started
 
-Requires Dart 3.9 or newer, Git and network access to resolve the pinned framework dependency.
+Requires Dart 3.10 or newer, Git and network access to resolve the pinned framework dependency.
 
     git clone https://github.com/lavertia/laravel-dart.git
     cd laravel-dart
@@ -38,9 +38,11 @@ User endpoints are demonstrations only, not database-backed.
 
     dart analyze
     dart test
-    dart compile exe bin/artisan.dart -o artisan
-    ./artisan about
-    ./artisan serve
+    dart build cli --target=bin/artisan.dart --output=build/artisan
+    ./build/artisan/bundle/bin/artisan about
+    ./build/artisan/bundle/bin/artisan serve
+
+Distribute the whole bundle (including lib/ native assets).
 
 The framework is pinned to a commit for reproducibility. Update it intentionally after framework CI and starter compatibility tests pass.
 
@@ -64,7 +66,7 @@ Products support GET list/detail, POST, PATCH name, DELETE, bounded pagination a
 
     dart run bin/artisan.dart migrate:rollback --force
 
-Rollback deletes the latest migration batch (including product data). The --force flag is deliberately required. Use verify-full TLS outside local loopback; do not reuse example credentials. MySQL, SQLite, model events, and generated models are not yet implemented.
+Rollback deletes the latest migration batch (including product data). The --force flag is deliberately required. Use verify-full TLS outside local loopback; do not reuse example credentials. MySQL, model events, and generated models are not yet implemented.
 
 See [database framework docs](https://github.com/lavertia/laravel-dart-framework/blob/f2b3f74f7dd529321c888a19b730e9080e27d18a/docs/database.md).
 
@@ -79,3 +81,20 @@ Run migrations after upgrading; the second migration adds nullable category_id t
 Use the returned category ID rather than assuming it is 1. Product list and detail include the nullable category relationship. Category list returns up to the first 100 rows; product pagination remains configurable. Product DELETE retains its existing hard-delete behavior; the framework separately supports opt-in soft deletes. Category assignment is optional on create; PATCH changes only the name. Rolling back the new migration drops categories and category assignments. Back up data before rollback.
 
 See [ORM documentation](https://github.com/lavertia/laravel-dart-framework/blob/5801de0c1a82f1b88ad356f7e6f5ff472f41e84b/docs/orm.md).
+
+## SQLite (no database server)
+
+Copy .env.example to .env and set:
+
+    DB_CONNECTION=sqlite
+    DB_SQLITE_PATH=database.sqlite
+    DB_SQLITE_BUSY_TIMEOUT_MS=5000
+
+Use a persistent file because migration and server CLI commands are separate processes. The file and WAL/SHM sidecars are ignored by Git. Run:
+
+    dart pub get
+    dart run bin/artisan.dart migrate
+    dart run bin/artisan.dart migrate:status
+    dart run bin/artisan.dart serve
+
+The same products/categories API is supported with SQLite or PostgreSQL. SQLite uses one dedicated worker isolate and serialized write transactions. Existing PostgreSQL users do not need to migrate to SQLite. Back up database files safely before rolling back. See [SQLite driver docs](https://github.com/lavertia/laravel-dart-framework/blob/70d9ba53570d1649ffadfd851becc41b27175da5/docs/sqlite.md).

@@ -64,7 +64,7 @@ int _invalidArguments(CommandContext ctx) {
 DatabaseManager? _database(CommandContext ctx) {
   final container = ctx.app.container;
   if (!container.has<DatabaseManager>()) {
-    ctx.error('Database disabled. Set DB_CONNECTION=postgres.');
+    ctx.error('Database disabled. Set DB_CONNECTION=postgres or sqlite.');
     return null;
   }
   return container.make<DatabaseManager>();

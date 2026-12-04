@@ -69,17 +69,21 @@ final class ProductController {
     // The uniqueness constraint is authoritative. Lock the chosen category
     // against deletion until the insert commits.
     return db.connection().transaction((tx) async {
+      final dialect = dialectOf(tx);
       if (categoryId != null) {
+        // SQLite's BEGIN IMMEDIATE already serializes competing writers.
         final category = await tx.execute(
-            r'SELECT id FROM categories WHERE id = $1 FOR KEY SHARE',
+            'SELECT id FROM categories WHERE id = ' + dialect.parameter(1) +
+                (dialect == SqlDialect.postgres ? ' FOR KEY SHARE' : ''),
             parameters: [categoryId]);
         if (category.rows.isEmpty) {
           throw ValidationFailure({'category_id': ['Category does not exist.']});
         }
       }
       final result = await tx.execute(
-          r'INSERT INTO products (name, sku, category_id) VALUES ($1, $2, $3) '
-          'ON CONFLICT (sku) DO NOTHING RETURNING *',
+          'INSERT INTO products (name, sku, category_id) VALUES (' +
+          List.generate(3, (i) => dialect.parameter(i + 1)).join(', ') +
+          ') ON CONFLICT (sku) DO NOTHING RETURNING *',
           parameters: [name!.trim(), sku!.trim(), categoryId]);
       if (result.rows.isEmpty) throw const HttpFailure(409, 'SKU already exists.');
       return Response.json(Product.fromRow(result.rows.single).toJson(), status: 201);

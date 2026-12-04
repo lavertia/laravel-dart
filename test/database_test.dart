@@ -21,8 +21,20 @@ void main() {
     expect(errors.single, contains('Database disabled'));
   });
 
-  group('starter PostgreSQL integration', () {
+  for (final driver in ['postgres', 'sqlite']) {
+    group('starter ' + driver + ' integration', () {
+    late Directory temporary;
+    setUp(() async {
+      temporary = await Directory.systemTemp.createTemp('laravel_dart_db_');
+    });
+    tearDown(() => temporary.delete(recursive: true));
     DatabaseManager manager() {
+      if (driver == 'sqlite') {
+        return loadDatabase(Environment({
+          'DB_CONNECTION': 'sqlite',
+          'DB_SQLITE_PATH': temporary.path + '/test.sqlite',
+        }))!;
+      }
       final config = PostgresConfig.fromEnvironment(Environment.load(path: null));
       if (!config.database.endsWith('_test')) {
         throw StateError('Use a dedicated _test database.');
@@ -73,6 +85,12 @@ void main() {
         expect((show.json() as Map)['category'], {'id': categoryId, 'name': 'Furniture'});
         expect((await client.request('DELETE', '/api/products/' + id.toString())).status, 204);
         expect((await client.request('GET', '/api/products/' + id.toString())).status, 404);
+        final competing = await Future.wait([
+          client.request('POST', '/api/products', json: {'name': 'First', 'sku': 'RACE-1'}),
+          client.request('POST', '/api/products', json: {'name': 'Second', 'sku': 'RACE-1'}),
+        ]);
+        expect(competing.map((r) => r.status).toList()..sort(), [201, 409]);
+        expect(((await client.request('GET', '/api/products')).json() as Map)['total'], 1);
       } finally {
         await client.close();
       }
@@ -82,6 +100,7 @@ void main() {
           write: output.add).run(['migrate:rollback', '--force']), 0);
       expect(output.last, contains('Rolled back'));
     });
-  }, skip: Platform.environment['RUN_POSTGRES_TESTS'] == '1'
-      ? false : 'Requires dedicated PostgreSQL test database.');
+    }, skip: driver == 'postgres' && Platform.environment['RUN_POSTGRES_TESTS'] != '1'
+        ? 'Requires dedicated PostgreSQL test database.' : false);
+  }
 }

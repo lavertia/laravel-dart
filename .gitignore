@@ -6,3 +6,7 @@ coverage/
 /build_artisan
 /build_server
 .env
+
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

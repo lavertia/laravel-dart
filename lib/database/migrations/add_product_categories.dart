@@ -12,13 +12,18 @@ final class AddProductCategories extends Migration {
       table.id();
       table.text('name');
     });
-    await tx.execute('ALTER TABLE products ADD COLUMN category_id BIGINT '
-        'REFERENCES categories(id) ON DELETE RESTRICT');
+    final type = dialectOf(tx) == SqlDialect.sqlite ? 'INTEGER' : 'BIGINT';
+    await tx.execute('ALTER TABLE products ADD COLUMN category_id ' + type +
+        ' REFERENCES categories(id) ON DELETE RESTRICT');
     await Schema(tx).index('products_category_idx', 'products', ['category_id']);
   }
 
   @override
   Future<void> down(DatabaseSession tx) async {
+    // SQLite requires removing dependent indexes before DROP COLUMN.
+    if (dialectOf(tx) == SqlDialect.sqlite) {
+      await tx.execute('DROP INDEX products_category_idx');
+    }
     await tx.execute('ALTER TABLE products DROP COLUMN category_id');
     await Schema(tx).drop('categories');
   }
