@@ -4,6 +4,7 @@
 
 Version 0.14.0-dev.1 adds supervised AOT HTTP workers, graceful drain, private Prometheus metrics and expanded Inertia v3 support. Read the [Laravel Dart documentation](https://github.com/lavertia/laravel-dart-docs) for installation, macOS commands, API guides, deployment and reusable development prompts. This is an independent experimental project.
 
+Verified application revision: [`253a1ce`](https://github.com/lavertia/laravel-dart/commit/253a1ceb283be313dac5d7f26a022e3c6fa7c6d9). [Linux CI](https://github.com/lavertia/laravel-dart/actions/runs/47308569352) passed 20 Dart tests, three-driver native integration checks and five Inertia browser tests against two native workers. [Phase 6 CI](https://github.com/lavertia/laravel-dart/actions/runs/47308569327) passed native and browser checks on both macOS architectures, plus non-root, read-only Docker operation and graceful SIGTERM.
 
 Independent, unofficial Laravel-inspired Dart backend starter. Experimental pre-alpha, not production ready. Framework pinned to a verified Git commit.
 
@@ -14,7 +15,7 @@ Version 0.14.0-dev.1; Dart >=3.13.
     git clone https://github.com/lavertia/laravel-dart.git
     cd laravel-dart
     cp .env.example .env
-    dart pub get
+    dart pub get --enforce-lockfile
 
 For a local persistent SQLite example set DB_CONNECTION=sqlite in .env. Alternatively use PostgreSQL with `docker compose -f compose.database.yaml up -d`, or MySQL 8.4 with its own database and verified TLS. Run:
 
@@ -121,17 +122,17 @@ STORAGE_DRIVER=s3 selects a private pre-created S3-compatible bucket; configure 
 
 Optional local Inertia React demo:
 
-    npm install
+    npm ci
     npm run build
     INERTIA_DEMO=true laravel serve
 
 Open /inertia. Core server-side Inertia v3 protocol, not full Laravel adapter parity. Assets are explicitly loaded from a bounded fixed bundle; no public file browsing. Demo is disabled outside local/testing loopback.
 
-## Phase 6A
+## Phase 6 runtime verification
 
-HTTP_MAX_CONCURRENT, HTTP_BODY_TIMEOUT_MS and HTTP_REQUEST_LOG control isolate-local admission, body deadlines and sanitized request events. Metrics are accessible to trusted code via HttpRuntime.snapshot(), not exposed publicly. No multi-isolate supervisor or comparative performance claim yet.
+HTTP_MAX_CONCURRENT, HTTP_BODY_TIMEOUT_MS and HTTP_REQUEST_LOG control isolate-local admission, body deadlines and sanitized request events. Application code can inspect HttpRuntime.snapshot(); the supervisor optionally exposes bounded Prometheus metrics on a separate loopback listener. Multi-isolate workers and graceful drain are implemented; memory caches and WebSocket hubs remain local to each worker.
 
-Verification: [15 passing starter tests and native HTTP, SQL, Redis, Inertia and installed launcher smoke](https://github.com/lavertia/laravel-dart/actions/runs/47304701574). React assets build and serve; browser E2E navigation and full Inertia parity are not verified. Direct npm dependencies are pinned; a committed npm lockfile and deterministic frontend build policy remain follow-up work.
+The verified Linux and macOS runs above cover React hydration, same-document navigation/history, partial reloads, JSON form validation and successful submission, and synchronous/asynchronous stale-asset visits. The repository commits Dart and npm lockfiles and builds with `dart pub get --enforce-lockfile` and `npm ci`. Full Laravel/Inertia adapter parity, SSR, multipart uploads and application-owned persistent session flash are outside this example. See the [Inertia guide](https://github.com/lavertia/laravel-dart-docs/blob/main/pages/inertia.md) for the supported protocol and boundaries.
 
 ## Supervised runtime and container
 

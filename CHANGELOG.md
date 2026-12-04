@@ -6,6 +6,8 @@
 - Expand the React/Inertia example with navigation, validation redirects, partial/deferred props and browser E2E tests; commit npm/Pub lockfiles.
 - Add native non-root Docker image, restrictive Compose example, Caddy/systemd deployment templates and macOS Intel/Apple Silicon verification.
 - Add runtime configuration validation; preserve explicit migrations and worker-local resource semantics.
+- Verified starter commit `253a1ceb283be313dac5d7f26a022e3c6fa7c6d9` on Dart 3.14.2: [Linux CI](https://github.com/lavertia/laravel-dart/actions/runs/47308569352) passed all 20 Dart tests, all three SQL driver integrations, native bundles and five Chromium browser tests against the native two-worker server. [macOS CI](https://github.com/lavertia/laravel-dart/actions/runs/47308569327) passed 18 Dart tests (two external SQL integrations skipped), native SQLite/two-worker HTTP/assets/metrics/SIGTERM smoke and all five browser tests on both Apple Silicon and Intel.
+- Browser coverage verifies initial hydration, same-document navigation/back/refresh, deferred/partial props, validation with 303 redirects, synchronous asset-version reload, and asynchronous version-change notification without a document reload. Session flash persistence, authenticated application forms, SSR and multipart uploads remain explicit application integrations.
 
 ## 0.13.0-dev.1 — Phase 5B / 6A
 
