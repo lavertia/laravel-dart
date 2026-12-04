@@ -5,12 +5,16 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: optional-flutter-api-${{ github.ref }}
+  cancel-in-progress: true
 env:
   CI: 'true'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
 jobs:
   browser-api:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: dart-lang/setup-dart@v1
@@ -55,7 +59,9 @@ jobs:
       - name: Prepare the optional catalog only
         working-directory: client-framework/examples/flutter_catalog
         run: |
+          cp pubspec.lock "$RUNNER_TEMP/flutter-catalog.lock"
           flutter create --no-pub --platforms=web --project-name=laravel_flutter_catalog .
+          cp "$RUNNER_TEMP/flutter-catalog.lock" pubspec.lock
           flutter pub get --enforce-lockfile
       - name: Exercise sign-in, pagination, CRUD, logout and server abilities
         shell: bash
@@ -68,6 +74,11 @@ jobs:
           driver_pid=$!
           cleanup() {
             kill -TERM "$fixture_pid" "$driver_pid" 2>/dev/null || true
+            for attempt in $(seq 1 20); do
+              if ! kill -0 "$fixture_pid" 2>/dev/null && ! kill -0 "$driver_pid" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            kill -KILL "$fixture_pid" "$driver_pid" 2>/dev/null || true
             wait "$fixture_pid" 2>/dev/null || true
             wait "$driver_pid" 2>/dev/null || true
             rm -f "$fixture"
