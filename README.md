@@ -109,10 +109,12 @@ See [queues and workflows](https://github.com/lavertia/laravel-dart-framework/bl
 
 ## Global Laravel CLI
 
-Install once using the documented Dart 3.14.2 toolchain:
+Install the current launcher using the documented Dart 3.14.2 toolchain:
 
-    dart install 'laravel_dart_cli@{git: {url: https://github.com/lavertia/laravel-dart-framework.git, path: packages/laravel_cli, ref: 941b504202c89d390fa3c6a6aa54fdab10b2e485}}'
+    dart install 'laravel_dart_cli@{git: {url: https://github.com/lavertia/laravel-dart-framework.git, path: packages/laravel_cli}}'
     laravel --cli-version
+
+The [macOS guide](https://github.com/lavertia/laravel-dart-docs/blob/main/pages/macos.md) explains immutable Git pins for reproducing a reviewed CLI release. The launcher embeds a compatible starter revision independently of this application's framework dependency.
 
 Follow the install command's PATH instructions. If a PHP Laravel installer already owns `laravel`, do not overwrite it blindly; use the original Dart command or adjust PATH deliberately. Inside this project (or a subdirectory):
 

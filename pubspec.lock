@@ -269,8 +269,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "941b504202c89d390fa3c6a6aa54fdab10b2e485"
-      resolved-ref: "941b504202c89d390fa3c6a6aa54fdab10b2e485"
+      ref: ac4a33ea9dfa8a656021d03ab585dfa25cc79a7a
+      resolved-ref: ac4a33ea9dfa8a656021d03ab585dfa25cc79a7a
       url: "https://github.com/lavertia/laravel-dart-framework.git"
     source: git
     version: "0.15.0-dev.1"
