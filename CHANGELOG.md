@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0-dev.1
+
+- Pin verified Phase 2B ORM framework commit.
+- Add non-destructive forward product-category migration, typed Category/Product models, batched belongs-to loading and ORM-backed update/delete.
+- Add category demo endpoints and integration tests for nullable associations and invalid foreign keys.
+- Keep product DELETE hard-delete behavior and atomic duplicate SKU handling. Starter CI pending.
+
 ## 0.3.0-dev.1
 
 - Phase 2A: pin verified PostgreSQL-enabled framework.

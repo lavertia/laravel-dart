@@ -34,6 +34,7 @@ void main() {
       final setup = manager();
       try {
         await setup.connection().execute('DROP TABLE IF EXISTS products');
+        await setup.connection().execute('DROP TABLE IF EXISTS categories');
         await setup.connection().execute('DROP TABLE IF EXISTS laravel_migrations');
       } finally {
         await setup.close();
@@ -43,11 +44,18 @@ void main() {
       expect(await createConsole(createApp(config: config, database: manager()),
           write: output.add).run(['migrate']), 0);
       expect(output.last, contains('0001_create_products'));
+      expect(output.last, contains('0002_add_product_categories'));
 
       final client = await TestClient.start(createApp(config: config, database: manager()));
       try {
+        final category = await client.request('POST', '/api/categories',
+            json: {'name': 'Furniture'});
+        expect(category.status, 201);
+        final categoryId = (category.json() as Map)['id'];
         final created = await client.request('POST', '/api/products',
-            json: {'name': 'Desk', 'sku': 'D-1'});
+            json: {'name': 'Desk', 'sku': 'D-1', 'category_id': categoryId});
+        expect((await client.request('POST', '/api/products',
+            json: {'name': 'Invalid', 'sku': 'D-2', 'category_id': 999999})).status, 422);
         expect(created.status, 201);
         final product = created.json() as Map;
         final id = product['id'];
@@ -56,10 +64,13 @@ void main() {
         final list = await client.request('GET', '/api/products?per_page=1');
         expect(list.status, 200);
         expect((list.json() as Map)['total'], 1);
+        final listed = ((list.json() as Map)['data'] as List).single as Map;
+        expect(listed['category'], {'id': categoryId, 'name': 'Furniture'});
         expect((await client.request('PATCH', '/api/products/' + id.toString(),
             json: {'name': 'Desk updated'})).status, 200);
         final show = await client.request('GET', '/api/products/' + id.toString());
         expect((show.json() as Map)['name'], 'Desk updated');
+        expect((show.json() as Map)['category'], {'id': categoryId, 'name': 'Furniture'});
         expect((await client.request('DELETE', '/api/products/' + id.toString())).status, 204);
         expect((await client.request('GET', '/api/products/' + id.toString())).status, 404);
       } finally {

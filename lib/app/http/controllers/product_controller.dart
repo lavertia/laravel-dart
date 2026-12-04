@@ -1,15 +1,13 @@
 import 'package:laravel_dart_framework/database.dart';
 import 'package:laravel_dart_framework/laravel.dart';
 
+import '../../models/category.dart';
 import '../../models/product.dart';
 
 /// Demonstration endpoints, not an authenticated product management API.
 final class ProductController {
   const ProductController(this.db);
   final DatabaseManager db;
-
-  QueryBuilder get _table => db.table('products');
-  ModelQuery<Product> get _products => ModelQuery(_table, Product.fromRow);
 
   int _id(Request request) {
     final id = int.tryParse(request.params['id'] ?? '');
@@ -29,12 +27,19 @@ final class ProductController {
     return value;
   }
 
+  Map<String, Object?> _json(Related<Product, Category?> loaded) => {
+    ...loaded.model.toJson(),
+    'category': loaded.related?.toJson(),
+  };
+
   Future<Response> index(Request request) async {
-    final page = await _products.orderBy('id').paginate(
+    final session = db.connection();
+    final page = await Product.model.query(session).orderBy('id').paginate(
         page: _positive(request, 'page', 1, 1000000),
         perPage: _positive(request, 'per_page', 25, 100));
+    final products = await loadRelation(session, page.items, Product.category);
     return Response.json({
-      'data': page.items.map((product) => product.toJson()).toList(),
+      'data': products.map(_json).toList(),
       'total': page.total,
       'current_page': page.page,
       'per_page': page.perPage,
@@ -43,29 +48,42 @@ final class ProductController {
   }
 
   Future<Response> show(Request request) async {
-    final product = await _products.where('id', _id(request)).first();
+    final session = db.connection();
+    final product = await Product.model.using(session).find(_id(request));
     if (product == null) throw const HttpFailure(404, 'Product not found.');
-    return Response.json(product.toJson());
-  }
-
-  Future<Map<String, Object?>> _attributes(Request request) async {
-    final input = Input(await request.json());
-    final name = input.string('name', min: 1, max: 200);
-    final sku = input.string('sku', min: 1, max: 64);
-    input.validate();
-    return {'name': name!.trim(), 'sku': sku!.trim()};
+    final loaded = await loadRelation(session, [product], Product.category);
+    return Response.json(_json(loaded.single));
   }
 
   Future<Response> store(Request request) async {
-    final attributes = await _attributes(request);
-    // Database uniqueness is authoritative. This trusted SQL handles conflict
-    // atomically instead of a check-then-insert race.
-    final result = await db.connection().execute(
-        r'INSERT INTO products (name, sku) VALUES ($1, $2) '
-        'ON CONFLICT (sku) DO NOTHING RETURNING id, name, sku',
-        parameters: [attributes['name'], attributes['sku']]);
-    if (result.rows.isEmpty) throw const HttpFailure(409, 'SKU already exists.');
-    return Response.json(Product.fromRow(result.rows.single).toJson(), status: 201);
+    final body = await request.json();
+    final input = Input(body);
+    final name = input.string('name', min: 1, max: 200);
+    final sku = input.string('sku', min: 1, max: 64);
+    input.validate();
+    final categoryId = body['category_id'];
+    if (categoryId != null && (categoryId is! int || categoryId <= 0)) {
+      throw ValidationFailure({'category_id': ['Expected a positive integer or null.']});
+    }
+
+    // The uniqueness constraint is authoritative. Lock the chosen category
+    // against deletion until the insert commits.
+    return db.connection().transaction((tx) async {
+      if (categoryId != null) {
+        final category = await tx.execute(
+            r'SELECT id FROM categories WHERE id = $1 FOR KEY SHARE',
+            parameters: [categoryId]);
+        if (category.rows.isEmpty) {
+          throw ValidationFailure({'category_id': ['Category does not exist.']});
+        }
+      }
+      final result = await tx.execute(
+          r'INSERT INTO products (name, sku, category_id) VALUES ($1, $2, $3) '
+          'ON CONFLICT (sku) DO NOTHING RETURNING *',
+          parameters: [name!.trim(), sku!.trim(), categoryId]);
+      if (result.rows.isEmpty) throw const HttpFailure(409, 'SKU already exists.');
+      return Response.json(Product.fromRow(result.rows.single).toJson(), status: 201);
+    });
   }
 
   Future<Response> update(Request request) async {
@@ -73,17 +91,22 @@ final class ProductController {
     final input = Input(await request.json());
     final name = input.string('name', min: 1, max: 200);
     input.validate();
-    // PATCH changes the name only; SKU is immutable.
-    final current = await db.connection().execute(
-        r'UPDATE products SET name = $1 WHERE id = $2 RETURNING id, name, sku',
-        parameters: [name!.trim(), id]);
-    if (current.rows.isEmpty) throw const HttpFailure(404, 'Product not found.');
-    return Response.json(Product.fromRow(current.rows.single).toJson());
+    // PATCH preserves SKU and category. Return the updated row while its
+    // transaction still owns the update lock.
+    return db.connection().transaction((tx) async {
+      final repository = Product.model.using(tx);
+      if (!await repository.update(id, {'name': name!.trim()})) {
+        throw const HttpFailure(404, 'Product not found.');
+      }
+      final product = await repository.find(id);
+      if (product == null) throw StateError('Updated product disappeared.');
+      return Response.json(product.toJson());
+    });
   }
 
   Future<Response> destroy(Request request) async {
-    final deleted = await _table.where('id', _id(request)).delete();
-    if (deleted == 0) throw const HttpFailure(404, 'Product not found.');
+    final deleted = await Product.model.using(db.connection()).delete(_id(request));
+    if (!deleted) throw const HttpFailure(404, 'Product not found.');
     return Response.json(null, status: 204);
   }
 }

@@ -2,7 +2,7 @@
 
 Independent application starter for [Laravel Dart Framework](https://github.com/lavertia/laravel-dart-framework). Unofficial, experimental pre-alpha; not affiliated with Laravel.
 
-Version 0.3.0-dev.1.
+Version 0.4.0-dev.1.
 
 ## Getting started
 
@@ -64,6 +64,18 @@ Products support GET list/detail, POST, PATCH name, DELETE, bounded pagination a
 
     dart run bin/artisan.dart migrate:rollback --force
 
-Rollback deletes the latest migration batch (including product data). The --force flag is deliberately required. Use verify-full TLS outside local loopback; do not reuse example credentials. MySQL, SQLite, and full ORM relations are not yet implemented.
+Rollback deletes the latest migration batch (including product data). The --force flag is deliberately required. Use verify-full TLS outside local loopback; do not reuse example credentials. MySQL, SQLite, model events, and generated models are not yet implemented.
 
 See [database framework docs](https://github.com/lavertia/laravel-dart-framework/blob/f2b3f74f7dd529321c888a19b730e9080e27d18a/docs/database.md).
+
+## ORM example
+
+Run migrations after upgrading; the second migration adds nullable category_id to products and creates categories. Existing products remain valid.
+
+    curl -X POST http://127.0.0.1:8080/api/categories -H 'Content-Type: application/json' -d '{"name":"Furniture"}'
+    curl -X POST http://127.0.0.1:8080/api/products -H 'Content-Type: application/json' -d '{"name":"Desk","sku":"D-2","category_id":1}'
+    curl http://127.0.0.1:8080/api/products
+
+Use the returned category ID rather than assuming it is 1. Product list and detail include the nullable category relationship. Category list returns up to the first 100 rows; product pagination remains configurable. Product DELETE retains its existing hard-delete behavior; the framework separately supports opt-in soft deletes. Category assignment is optional on create; PATCH changes only the name. Rolling back the new migration drops categories and category assignments. Back up data before rollback.
+
+See [ORM documentation](https://github.com/lavertia/laravel-dart-framework/blob/5801de0c1a82f1b88ad356f7e6f5ff472f41e84b/docs/orm.md).
