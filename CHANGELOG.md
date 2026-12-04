@@ -1,7 +1,7 @@
 ## 0.13.0-dev.1 — Phase 5B / 6A
 
 - Global Laravel Dart launcher project marker; optional SMTP, account-scoped notifications, session-authorized WebSocket subscription, private S3 storage, Inertia React demo and HTTP runtime configuration.
-- Framework pinned to the Phase 5B / 6A implementation; integration verification pending.
+- Initial Phase 5B / 6A starter CI: [15 passing tests, global CLI installation, React build and native smoke](https://github.com/lavertia/laravel-dart/actions/runs/47304247748). Pin the follow-up framework change removing unverified presigned browser downloads; repeat CI including native Inertia HTTP/asset smoke.
 
 # Changelog
 

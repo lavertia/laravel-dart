@@ -8,6 +8,6 @@ dependencies:
   laravel_dart_framework:
     git:
       url: https://github.com/lavertia/laravel-dart-framework.git
-      ref: f8d434a182babd947af30fb1da9cef722d6005e9
+      ref: 4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3
 dev_dependencies:
   test: ^1.25.0

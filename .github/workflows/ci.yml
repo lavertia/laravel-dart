@@ -108,7 +108,7 @@ jobs:
         run: |
           set -euo pipefail
           export DART_DATA_HOME="$RUNNER_TEMP/dart-install"
-          dart install https://github.com/lavertia/laravel-dart-framework.git --git-path packages/laravel_cli --git-ref f8d434a182babd947af30fb1da9cef722d6005e9
+          dart install https://github.com/lavertia/laravel-dart-framework.git --git-path packages/laravel_cli --git-ref 4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3
           export PATH="$DART_DATA_HOME/install/bin:$PATH"
           laravel --cli-version
           laravel about
@@ -207,6 +207,26 @@ jobs:
           QUEUE_DEMO_SCHEDULE=true "$artisan" schedule:run
           "$artisan" queue:work --once | grep -q completed
           "$artisan" queue:failed
+      - name: Native Inertia demo and built JavaScript smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_CONNECTION=disabled INERTIA_DEMO=true HOST=127.0.0.1 PORT=18081 ./build/artisan/bundle/bin/artisan serve &
+          pid=$!
+          trap 'kill -TERM "$pid" 2>/dev/null || true' EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --max-time 1 http://127.0.0.1:18081/up >/dev/null; then ready=true; break; fi
+            sleep 1
+          done
+          test "$ready" = true
+          curl --fail --silent http://127.0.0.1:18081/inertia | grep -q 'data-page="app"'
+          curl --fail --silent -H 'X-Inertia: true' http://127.0.0.1:18081/inertia/about | jq -e '.component == "About"'
+          curl --fail --silent http://127.0.0.1:18081/assets/app.js -o "$RUNNER_TEMP/inertia-app.js"
+          cmp public/assets/app.js "$RUNNER_TEMP/inertia-app.js"
+          kill -TERM "$pid"
+          wait "$pid"
+          trap - EXIT
       - name: Remove Redis container
         if: always()
         run: docker rm -f lavertia-redis-ci || true

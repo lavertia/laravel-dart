@@ -66,7 +66,7 @@ The probe writes and deletes a unique short-lived key and closes resources on sh
     dart build cli --target=bin/artisan.dart --output=build/artisan
     ./build/artisan/bundle/bin/artisan serve
 
-Keep the entire native bundle including lib assets. See [identity](https://github.com/lavertia/laravel-dart-framework/blob/f8d434a182babd947af30fb1da9cef722d6005e9/docs/identity.md), [cache](https://github.com/lavertia/laravel-dart-framework/blob/f8d434a182babd947af30fb1da9cef722d6005e9/docs/cache.md), [ORM](https://github.com/lavertia/laravel-dart-framework/blob/f8d434a182babd947af30fb1da9cef722d6005e9/docs/orm.md), [roadmap](https://github.com/lavertia/laravel-dart-framework/blob/f8d434a182babd947af30fb1da9cef722d6005e9/docs/roadmap.md). Generated migrations require explicit registration. No full IAM, MFA or independent security audit yet.
+Keep the entire native bundle including lib assets. See [identity](https://github.com/lavertia/laravel-dart-framework/blob/4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3/docs/identity.md), [cache](https://github.com/lavertia/laravel-dart-framework/blob/4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3/docs/cache.md), [ORM](https://github.com/lavertia/laravel-dart-framework/blob/4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3/docs/orm.md), [roadmap](https://github.com/lavertia/laravel-dart-framework/blob/4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3/docs/roadmap.md). Generated migrations require explicit registration. No full IAM, MFA or independent security audit yet.
 
 ## Jobs, workflows and private storage
 
@@ -85,7 +85,7 @@ The demo is local/testing loopback only. It runs a two-step workflow and writes 
 
 Run queue:work under a supervisor for continuous polling. Jobs are at-least-once; lease tokens fence stale writes, but handler side effects must be idempotent. No hard cancellation of Dart Futures. For a local scheduler example set QUEUE_DEMO_SCHEDULE=true and invoke schedule:run once per minute using an external cron/systemd timer. The demo is off by default. No missed-slot catch-up. Do not enable demo workflows in production; register your own handlers and schedules.
 
-See [queues and workflows](https://github.com/lavertia/laravel-dart-framework/blob/f8d434a182babd947af30fb1da9cef722d6005e9/docs/queue.md) and [storage](https://github.com/lavertia/laravel-dart-framework/blob/f8d434a182babd947af30fb1da9cef722d6005e9/docs/storage.md). Private S3-compatible storage and SMTP are now optional; streaming files remain planned.
+See [queues and workflows](https://github.com/lavertia/laravel-dart-framework/blob/4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3/docs/queue.md) and [storage](https://github.com/lavertia/laravel-dart-framework/blob/4999ce3a7a0fed400e7d5a4cfff621a05cf2dca3/docs/storage.md). Private S3-compatible storage and SMTP are now optional; streaming files remain planned.
 
 ## Global Laravel CLI
 
@@ -112,7 +112,7 @@ MAIL_MAILER=smtp with MAIL_HOST/PORT/FROM/TLS and optional MAIL_USERNAME/PASSWOR
 
 GET /api/notifications and POST /api/notifications/{id}/read require real bearer identity and scope to the current account. Use DatabaseChannel from the container in trusted app code to create messages. WebSocket GET /api/broadcast/notifications uses the browser session cookie and configured exact origin; publish trusted application events via BroadcastHub, local isolate only. No public send endpoint.
 
-STORAGE_DRIVER=s3 selects a private pre-created S3-compatible bucket; configure S3_ENDPOINT, S3_BUCKET, S3_REGION and credentials in the environment. TLS and bounded single-object operations, no public ACL or multipart streaming. Signed URLs are bearer secrets.
+STORAGE_DRIVER=s3 selects a private pre-created S3-compatible bucket; configure S3_ENDPOINT, S3_BUCKET, S3_REGION and credentials in the environment. TLS and bounded single-object operations, no public ACL or multipart streaming. Presigned browser downloads are deferred pending an S3 integration fix; use server-side authorized object reads.
 
 Optional local Inertia React demo:
 
