@@ -1,0 +1,4 @@
+analyzer:
+  exclude:
+    # An explicitly installed Flutter client is an independent package.
+    - flutter_app/**

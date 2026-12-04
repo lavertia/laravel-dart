@@ -4,7 +4,7 @@ import 'package:laravel_dart_framework/laravel.dart';
 import '../../models/category.dart';
 import '../../models/product.dart';
 
-/// Demonstration endpoints, not an authenticated product management API.
+/// Shared sample catalog; routes enforce real identity and server abilities.
 final class ProductController {
   const ProductController(this.db);
   final DatabaseManager db;

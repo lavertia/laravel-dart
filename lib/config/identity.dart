@@ -8,6 +8,14 @@ Roles appRoles() => Roles({
   'admin': ['profile:read', 'products:read', 'products:write'],
 }, defaultRole: 'member');
 
+bool loadBearerBroadcast(Environment env) {
+  final value = env.string('API_BEARER_BROADCAST', fallback: 'false');
+  if (!['true', 'false'].contains(value)) {
+    throw const FormatException('API_BEARER_BROADCAST must be true or false.');
+  }
+  return value == 'true';
+}
+
 SessionConfig? localSessionConfig(AppConfig config) {
   if (!demoAuthEnabled(config)) return null;
   final host = config.host == '::1' ? '[::1]' : config.host;

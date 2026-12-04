@@ -29,6 +29,7 @@ Application createApp({
   String? identityMailUrl,
   HttpRuntime? runtime,
   InertiaDemo? inertiaDemo,
+  bool bearerBroadcast = false,
   List<Middleware> middleware = const [],
 }) {
   final resolved = config ?? AppConfig();
@@ -51,6 +52,11 @@ Application createApp({
   final hub = identity == null || sessions == null
       ? null
       : BroadcastHub(sessions.origin.origin, local: demoAuthEnabled(resolved));
+  if (bearerBroadcast && hub == null) {
+    throw const FormatException(
+      'Bearer broadcasting requires a database and trusted AUTH_ORIGIN.',
+    );
+  }
 
   return Application.configure(
     config: resolved,
@@ -95,7 +101,13 @@ Application createApp({
             IdentityGuard(identity),
           );
           if (hub != null && sessions != null)
-            registerBroadcastRoutes(group, hub, identity, sessions);
+            registerBroadcastRoutes(
+              group,
+              hub,
+              identity,
+              sessions,
+              bearer: bearerBroadcast,
+            );
           if (demoAuthEnabled(resolved))
             registerDemoAuthRoutes(group, database);
         }

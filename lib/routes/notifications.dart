@@ -45,8 +45,9 @@ void registerBroadcastRoutes(
   Router router,
   BroadcastHub hub,
   IdentityService identity,
-  SessionConfig sessions,
-) {
+  SessionConfig sessions, {
+  bool bearer = false,
+}) {
   final guard = IdentityGuard(identity, sessions: sessions);
   router.group('/broadcast', (r) {
     r.get('/notifications', (request) {
@@ -64,4 +65,24 @@ void registerBroadcastRoutes(
       );
     });
   }, middleware: [guard.middleware]);
+  if (bearer) {
+    final tokenGuard = IdentityGuard(identity);
+    router.group('/broadcast/token', (r) {
+      r.get('/notifications', (request) {
+        final credential = tokenGuard.credential(request)!;
+        final user = request.attribute<UserAccount>()!.id;
+        return hub.join(
+          request,
+          'user:' + user.toString(),
+          requireOrigin: false,
+          authorize: () async =>
+              (await identity.authenticate(
+                credential,
+                CredentialKind.bearer,
+              ))?.account.id ==
+              user,
+        );
+      });
+    }, middleware: [tokenGuard.middleware]);
+  }
 }

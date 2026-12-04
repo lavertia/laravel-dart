@@ -2,6 +2,7 @@ import 'package:laravel_dart_framework/laravel.dart';
 
 import 'app.dart';
 import 'config/cache.dart';
+import 'config/cors.dart';
 import 'config/database.dart';
 import 'config/identity.dart';
 import 'config/mail.dart';
@@ -18,6 +19,7 @@ Future<Application> createConfiguredApp() async {
   final local = demoAuthEnabled(config);
   final inertia = await loadInertiaDemo(env, local: local);
   final database = loadDatabase(env);
+  final cors = loadCors(env, local: local);
   final trusted = env.string('TRUSTED_PROXIES', fallback: '').trim();
   final proxy = trusted.isEmpty
       ? null
@@ -26,7 +28,10 @@ Future<Application> createConfiguredApp() async {
         );
   return createApp(
     config: config,
-    middleware: [if (proxy != null) proxy.middleware],
+    middleware: [
+      if (proxy != null) proxy.middleware,
+      if (cors != null) cors.middleware,
+    ],
     database: database,
     queueStore: loadQueue(env, database),
     storage: loadStorage(env, local: local),
@@ -35,6 +40,7 @@ Future<Application> createConfiguredApp() async {
     runtime: loadRuntime(env),
     inertiaDemo: inertia,
     sessionConfig: loadSessionConfig(env, config),
+    bearerBroadcast: loadBearerBroadcast(env),
     cacheStore: loadCache(env),
   );
 }

@@ -1,14 +1,28 @@
 # Laravel Dart
 
-## Phase 6 and documentation
+## Optional Flutter support and Phase 6
 
-Version 0.14.0-dev.1 adds supervised AOT HTTP workers, graceful drain, private Prometheus metrics and expanded Inertia v3 support. Read the [Laravel Dart documentation](https://github.com/lavertia/laravel-dart-docs) for installation, macOS commands, API guides, deployment and reusable development prompts. This is an independent experimental project.
+Version 0.15.0-dev.1 adds optional exact-origin CORS and native bearer notification streams for the independently installed Flutter client. The existing Phase 6 runtime and Inertia support remain available with the standalone Dart SDK. Read the [Laravel Dart documentation](https://github.com/lavertia/laravel-dart-docs) for installation, macOS commands, API guides, deployment and reusable development prompts. This is an independent experimental project.
 
 Verified application revision: [`253a1ce`](https://github.com/lavertia/laravel-dart/commit/253a1ceb283be313dac5d7f26a022e3c6fa7c6d9). [Linux CI](https://github.com/lavertia/laravel-dart/actions/runs/47308569352) passed 20 Dart tests, three-driver native integration checks and five Inertia browser tests against two native workers. [Phase 6 CI](https://github.com/lavertia/laravel-dart/actions/runs/47308569327) passed native and browser checks on both macOS architectures, plus non-root, read-only Docker operation and graceful SIGTERM.
 
 Independent, unofficial Laravel-inspired Dart backend starter. Experimental pre-alpha, not production ready. Framework pinned to a verified Git commit.
 
-Version 0.14.0-dev.1; Dart >=3.13.
+Version 0.15.0-dev.1; Dart >=3.13.
+
+## Optional Flutter application
+
+With the Phase 7 CLI installed, run `laravel install:flutter --dry-run` inside this trusted starter, then `laravel install:flutter`. The command creates a new `flutter_app` containing the example and its optional source packages. It requires Flutter only for this explicit operation and refuses an existing destination. Your backend files and API behavior remain unchanged. Run `flutter pub get`, `flutter analyze`, and `flutter test` inside the generated directory.
+
+The generated catalog uses real `/api/identity`, `/api/products`, `/api/categories` and `/api/notifications` routes. Admins can write products; members can read. Browser tokens live only in memory; supported native clients use the operating system secure store. Native signing/Keychain Sharing must be configured for your application. See [the example guide](https://github.com/lavertia/laravel-dart-framework/tree/main/examples/flutter_catalog) for platform setup and limits.
+
+For Flutter Web at `http://127.0.0.1:7357`, set `API_CORS_ORIGINS=http://127.0.0.1:7357` before starting the backend. Configure every trusted browser origin that accesses `/api`, including your session-based UI where applicable. Origins are exact, comma-separated and HTTPS outside local/testing. CORS defaults to disabled and never grants browser cookie credentials. Native clients do not need CORS.
+
+Set `API_BEARER_BROADCAST=true` only when native live notifications are required. It mounts `/api/broadcast/token/notifications`, authenticates the bearer token, chooses the account channel on the server and checks revocation before each publication. A configured database and trusted `AUTH_ORIGIN` are required outside local/testing. Cookie-only access is rejected. Tokens never belong in URLs; events are worker-local and have no replay guarantee. Flutter Web uses the authenticated HTTP inbox.
+
+The default `flutter_app/` directory is excluded from backend analysis and has its own Flutter checks. If you choose a different nested destination, explicitly exclude that independent package from the backend analyzer or place it outside the starter. Do not introduce Flutter into the backend pubspec.
+
+`tool/flutter_fixture.dart` creates a disposable loopback API for integration testing. It never reads `.env` or an existing database, generates test accounts, writes a new private configuration file, and cleans up on graceful termination. Use the example's integration guide; never ship the fixture's credentials in an application build.
 
 ## Quick start
 
@@ -95,9 +109,9 @@ See [queues and workflows](https://github.com/lavertia/laravel-dart-framework/bl
 
 ## Global Laravel CLI
 
-Install once using Dart 3.10+:
+Install once using the documented Dart 3.14.2 toolchain:
 
-    dart install https://github.com/lavertia/laravel-dart-framework.git --git-path packages/laravel_cli
+    dart install 'laravel_dart_cli@{git: {url: https://github.com/lavertia/laravel-dart-framework.git, path: packages/laravel_cli, ref: 15ef3413ab4334abe3b2e38e17e35be6b82e247f}}'
     laravel --cli-version
 
 Follow the install command's PATH instructions. If a PHP Laravel installer already owns `laravel`, do not overwrite it blindly; use the original Dart command or adjust PATH deliberately. Inside this project (or a subdirectory):
