@@ -5,7 +5,7 @@
 - Updated to the Phase 1 framework commit after successful framework CI.
 - Added Artisan-style entrypoint, .env loading, typed configuration and application service provider.
 - Added app:ping example custom command, CLI integration tests and native HTTP smoke check.
-- Retained the original server entrypoint. Starter CI verification pending.
+- Retained the original server entrypoint. [CI passed](https://github.com/lavertia/laravel-dart/actions/runs/47289023674) for the Phase 1 code commit: static analysis, tests, native compilation and CLI smoke checks. Native HTTP and SIGTERM smoke checks also passed.
 
 ## 0.1.0-dev.1
 
