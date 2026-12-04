@@ -1,14 +1,20 @@
+import 'package:laravel_dart_framework/database.dart';
 import 'package:laravel_dart_framework/laravel.dart';
 
 import 'app/providers/app_service_provider.dart';
 import 'routes/api.dart';
+import 'routes/products.dart';
 import 'routes/web.dart';
 
-Application createApp({AppConfig? config, int? maxJsonBodyBytes}) =>
+Application createApp({AppConfig? config, int? maxJsonBodyBytes,
+    DatabaseManager? database}) =>
     Application.configure(
       config: config,
       maxJsonBodyBytes: maxJsonBodyBytes,
-      providers: [const AppServiceProvider()],
+      providers: [
+        const AppServiceProvider(),
+        if (database != null) DatabaseServiceProvider(database),
+      ],
       middleware: [
         (request, next) async {
           final response = await next(request);
@@ -17,6 +23,9 @@ Application createApp({AppConfig? config, int? maxJsonBodyBytes}) =>
       ],
       routes: (router) {
         registerWebRoutes(router);
-        router.group('/api', registerApiRoutes);
+        router.group('/api', (group) {
+          registerApiRoutes(group);
+          if (database != null) registerProductRoutes(group, database);
+        });
       },
     );

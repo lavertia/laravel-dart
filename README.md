@@ -2,11 +2,11 @@
 
 Independent application starter for [Laravel Dart Framework](https://github.com/lavertia/laravel-dart-framework). Unofficial, experimental pre-alpha; not affiliated with Laravel.
 
-Version 0.2.0-dev.1.
+Version 0.3.0-dev.1.
 
 ## Getting started
 
-Requires Dart 3.6 or newer, Git and network access to resolve the pinned framework dependency.
+Requires Dart 3.9 or newer, Git and network access to resolve the pinned framework dependency.
 
     git clone https://github.com/lavertia/laravel-dart.git
     cd laravel-dart
@@ -43,3 +43,27 @@ User endpoints are demonstrations only, not database-backed.
     ./artisan serve
 
 The framework is pinned to a commit for reproducibility. Update it intentionally after framework CI and starter compatibility tests pass.
+
+## Database (PostgreSQL)
+
+The starter runs without a database by default. To use the example product API:
+
+1. Copy .env.example to .env.
+2. Set DB_CONNECTION=postgres and choose a local development password in DB_PASSWORD.
+3. Start PostgreSQL: docker compose up -d --wait.
+4. Run the migrations, then serve:
+
+    dart run bin/artisan.dart migrate
+    dart run bin/artisan.dart migrate:status
+    dart run bin/artisan.dart serve
+
+    curl http://127.0.0.1:8080/api/products
+    curl -X POST http://127.0.0.1:8080/api/products -H 'Content-Type: application/json' -d '{"name":"Desk","sku":"D-1"}'
+
+Products support GET list/detail, POST, PATCH name, DELETE, bounded pagination and atomic duplicate SKU rejection. These are unauthenticated local examples only. Never use them as production endpoints.
+
+    dart run bin/artisan.dart migrate:rollback --force
+
+Rollback deletes the latest migration batch (including product data). The --force flag is deliberately required. Use verify-full TLS outside local loopback; do not reuse example credentials. MySQL, SQLite, and full ORM relations are not yet implemented.
+
+See [database framework docs](https://github.com/lavertia/laravel-dart-framework/blob/f2b3f74f7dd529321c888a19b730e9080e27d18a/docs/database.md).

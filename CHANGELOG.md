@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0-dev.1
+
+- Phase 2A: pin verified PostgreSQL-enabled framework.
+- Add opt-in database config, development Compose service, explicit migrations and migration CLI.
+- Add demonstration products HTTP CRUD, typed model and integration tests.
+- Raise Dart minimum to 3.9. Starter CI verification pending.
+
 ## 0.2.0-dev.1
 
 - Updated to the Phase 1 framework commit after successful framework CI.
