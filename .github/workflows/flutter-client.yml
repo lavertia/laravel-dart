@@ -96,7 +96,8 @@ jobs:
           cd client-framework/examples/flutter_catalog
           flutter drive --driver=test_driver/integration_test.dart --target=integration_test/api_flow_test.dart \
             -d web-server --browser-name=chrome --chrome-binary="$CHROME_EXECUTABLE" \
-            --web-browser-flag=--no-sandbox --web-hostname=127.0.0.1 --web-port=7357 \
+            --web-browser-flag=--no-sandbox --web-browser-flag=--disable-dev-shm-usage \
+            --no-web-resources-cdn --web-hostname=127.0.0.1 --web-port=7357 \
             --dart-define-from-file="$fixture"
           # The integration build contains disposable fixture credentials.
           # It is never uploaded or deployed; the job discards its workspace.
