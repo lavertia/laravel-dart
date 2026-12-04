@@ -4,7 +4,7 @@
 
 - Integrate SQL/Redis queues with dedicated Redis configuration, optional worker/scheduler commands and queue migration.
 - Add local-only two-step demo report workflow, persistent job status and private storage configuration/probe. No public file routes.
-- Native SQL/Redis worker and workflow smoke checks plus regression tests; CI pending.
+- [CI passed](https://github.com/lavertia/laravel-dart/actions/runs/47301149704): SQL and Redis queue/workflow smoke, private storage probe, scheduler, authenticated CRUD and native CLI regression checks.
 
 ## 0.9.0-dev.1
 
