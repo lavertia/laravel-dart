@@ -15,4 +15,27 @@ jobs:
       - run: dart pub get
       - run: dart analyze
       - run: dart test
+      - run: dart compile exe bin/artisan.dart -o build_artisan
       - run: dart compile exe bin/server.dart -o build_server
+      - run: ./build_artisan about
+      - run: ./build_artisan route:list
+      - run: ./build_artisan app:ping
+      - name: Native server smoke and signal shutdown
+        shell: bash
+        run: |
+          set -eu
+          HOST=127.0.0.1 PORT=18080 ./build_artisan serve &
+          pid=$!
+          trap 'kill -TERM "$pid" 2>/dev/null || true' EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --max-time 1 http://127.0.0.1:18080/up | grep -q '"status":"ok"'; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" = true
+          kill -TERM "$pid"
+          wait "$pid"
+          trap - EXIT

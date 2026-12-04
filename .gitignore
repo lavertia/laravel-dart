@@ -2,4 +2,7 @@
 build/
 coverage/
 /server
+/artisan
+/build_artisan
+/build_server
 .env
