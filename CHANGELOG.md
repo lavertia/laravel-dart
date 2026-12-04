@@ -5,7 +5,7 @@
 - Pin verified dialect-aware framework; add opt-in SQLite file configuration alongside PostgreSQL.
 - Keep existing product/category migration identities; adapt category DDL and product conflict handling for SQLite, preserving PostgreSQL behavior.
 - Test both drivers through migrations, HTTP CRUD, relations, concurrent duplicate SKU rejection and native asset-aware CLI/server bundles.
-- Raise minimum Dart to 3.10. Starter CI pending.
+- Raise minimum Dart to 3.10. [CI passed](https://github.com/lavertia/laravel-dart/actions/runs/47292695396): PostgreSQL and SQLite HTTP CRUD, concurrent duplicate SKU, migrations and native bundle smoke checks.
 
 ## 0.4.0-dev.1
 
